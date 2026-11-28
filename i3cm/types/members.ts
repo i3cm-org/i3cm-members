@@ -1,0 +1,50 @@
+import { ns, requires, indexed, unique, hasContent, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
+import { Person } from "@i3cm/base";
+
+/**
+ * A member of the association. Attached to the person object itself: a person who joins gets this
+ * part, there is no second object for the same person.
+ */
+@ns("members") @requires(Person)
+export class Member {
+  @unique @indexed memberNumber!: string;
+  /** Salutation for letters, e.g. "Dear Ms Smith". */
+  salutation?: string;
+  departments!: Ref<Department, "members">[];
+}
+
+/**
+ * A membership over a period: entry, optional exit and fee class. A member may have several over the
+ * years (rejoining, change of fee class at the turn of a year). A membership is active in a year when
+ * its period overlaps that year.
+ */
+@ns("members")
+export class Membership {
+  member!: Ref<Member, "memberships">;
+  @indexed entryDate!: LocalDate;
+  @indexed exitDate?: LocalDate;
+  feeClass!: Ref<FeeClass, "memberships">;
+}
+
+/** A fee class with its annual fee. */
+@ns("members")
+export class FeeClass {
+  @unique @indexed name!: string;
+  annualFee!: Money;
+  @indexed active!: boolean;
+}
+
+/** A department with its heads. A member may belong to several departments. */
+@ns("members")
+export class Department {
+  @unique @indexed name!: string;
+  heads!: Ref<Person, "headOfDepartments">[];
+}
+
+/** A document of the board: minutes, resolutions and the like. Lives in the board room. */
+@ns("members") @hasContent()
+export class BoardDocument {
+  @indexed title!: string;
+  @indexed meetingDate?: LocalDate;
+  @indexed kind!: Enum<"minutes" | "resolution" | "other">;
+}
