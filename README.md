@@ -8,8 +8,8 @@ with its own documents.
 Access rules follow the domain: the board sees the board documents, and a department
 head sees the members of the departments they lead.
 
-This repository will hold the declarative part of the module (types, aspects, views,
-texts) and, later, its code (`ops/`, a WebAssembly component).
+This repository holds the declarative part of the module (types, aspects, views,
+texts); its code (`ops/`, a WebAssembly component) follows.
 
 ## Layout
 

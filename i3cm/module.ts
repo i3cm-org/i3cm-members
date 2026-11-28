@@ -5,13 +5,17 @@ export const module = { name: "members", requires: ["base"] };
 export const rooms: string[] = ["members", "members-board"];
 export const profiles: ProfileDef[] = [
   /** Maintains members, memberships, fee classes and departments. Only this profile writes department
-   *  heads and department memberships, because the department-head rights depend on them. */
+   *  heads and department memberships, because the department-head rights depend on them. Persons of
+   *  the association live in the members room; the registrar does not delete persons, only their
+   *  member part. */
   { name: "registrar",
     selfService: "the membership office administers departments and memberships; department heads do not get this profile",
     rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
     { sign: "+", art: ["read", "write", "create"], types: ["base:Person"], room: "members" },
-    { sign: "+", art: ["place", "remove"], types: ["*"], room: "members" } ] },
+    /** Persons outside the members room, e.g. accounts in root, can be linked as department heads. */
+    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" },
+    { sign: "+", art: ["place", "remove"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },
   /** Reads members, memberships and fee classes, e.g. for a treasurer. */
   { name: "reader", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },
@@ -20,7 +24,8 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read"], types: ["members:Department"], room: "members", when: "heads = %me" },
     { sign: "+", art: ["read"], types: ["members:Member"], room: "members", when: "departments.heads = %me" },
     { sign: "+", art: ["read"], types: ["base:Person"], room: "members", when: "departments.heads = %me" },
-    { sign: "+", art: ["read"], types: ["members:Membership"], room: "members", when: "member.departments.heads = %me" } ] },
+    { sign: "+", art: ["read"], types: ["members:Membership"], room: "members", when: "member.departments.heads = %me" },
+    { sign: "+", art: ["read"], types: ["members:FeeClass"], room: "members" } ] },
   /** The board reads and writes the board documents. Give it to the tenant's group "Board". */
   { name: "board", rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:BoardDocument"], room: "members-board" },
