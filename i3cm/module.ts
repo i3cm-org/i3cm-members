@@ -30,6 +30,11 @@ export const profiles: ProfileDef[] = [
   { name: "board", rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:BoardDocument"], room: "members-board" },
     { sign: "+", art: ["place", "remove"], types: ["members:BoardDocument"], room: "members-board" } ] },
+  /** A member reads their own person, membership number and memberships, and the fee classes. */
+  { name: "self", rights: [
+    { sign: "+", art: ["read"], types: ["base:Person", "members:Member"], room: "members", when: "_id = %me" },
+    { sign: "+", art: ["read"], types: ["members:Membership"], room: "members", when: "member = %me" },
+    { sign: "+", art: ["read"], types: ["members:FeeClass"], room: "members" } ] },
 ];
 export const filters: Record<string, FilterDef> = {
   /** Memberships that have not ended. */

@@ -5,11 +5,11 @@ association: a member is a person with a membership (entry, exit, fee class), ma
 belong to several departments, and departments have heads. The board is a committee
 with its own documents.
 
-Access rules follow the domain: the board sees the board documents, and a department
-head sees the members of the departments they lead.
+Access rules follow the domain: the board sees the board documents, a department
+head sees the members of the departments they lead, and a member with the profile
+`self` sees their own data.
 
-This repository holds the declarative part of the module (types, aspects, views,
-texts); its code (`ops/`, a WebAssembly component) follows.
+The module has no code of its own; it is declarative only.
 
 ## Layout
 
@@ -18,7 +18,6 @@ texts); its code (`ops/`, a WebAssembly component) follows.
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
 - `i3cm/ui/<namespace>.html` — UI templates
-- `ops/` — module code (later)
 
 ## License
 
