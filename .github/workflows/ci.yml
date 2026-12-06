@@ -1,0 +1,27 @@
+# CI of the members module, from the shared template of i3cm-org/.github. The module has no
+# ops/ component yet, so only the declarative part is checked (typecat against the kernel);
+# the Rust steps are switched off. Tags are not built here until ops/ exists.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: i3cm-org/.github/.github/workflows/push.yml@29bc570e83d6ad6dc507e58fe564dd6b85eaf7f2
+    with:
+      kind: module
+      public: false
+      rust-toolchain: stable
+      cargo-dir: "."
+      lint: false                        # no Cargo workspace yet
+      fmt: false
+      clippy: false
+      build-command: "true"
+      test-command: "true"
+      typecat: true
+      kernel-ref: v0.11.3                # the kernel tag the module is built against
