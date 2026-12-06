@@ -1,0 +1,13 @@
+# Architecture decisions
+
+Decisions that shape the members module, in the format of MADR (Markdown Architectural Decision
+Records). A record is never rewritten in substance: a later decision supersedes it and the old record
+points to its successor. New records start from [the template](0000-template.md).
+
+| Record | Decision | Status |
+|---|---|---|
+| [0001](0001-member-is-a-part-of-the-person.md) | A member is a part of the person, not an object of its own | accepted |
+| [0002](0002-memberships-are-periods.md) | Memberships are periods, not a status of the member | accepted |
+| [0003](0003-department-membership-as-a-reference.md) | Department membership is a direct reference | accepted |
+| [0004](0004-board-as-room-and-group.md) | The board is a room and a group, not a type | accepted |
+| [0005](0005-departments-as-rooms.md) | Each department gets a room of its own (kernel 0.12) | proposed |

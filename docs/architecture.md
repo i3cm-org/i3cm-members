@@ -1,0 +1,72 @@
+# Architecture
+
+## Parts of the module
+
+| Part | Path | Content |
+|---|---|---|
+| Manifest | `i3cm/module.ts` | name, required modules, rooms, profiles, named filters |
+| Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
+| Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board` |
+| Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
+| UI templates | `i3cm/ui/members.html` | snippets for a member and a board document |
+
+There is no `ops/` directory: the module has no operations, hooks or schedules. Everything it does
+is declared and carried out by the kernel.
+
+## Data model
+
+```
+base:Person ──(part)── members:Member ──departments──▶ members:Department ──heads──▶ base:Person
+                               │
+                               └──memberships──▶ members:Membership ──feeClass──▶ members:FeeClass
+
+members:BoardDocument (with content), in the room members-board
+```
+
+- A **member** is a part of a person, not an object of its own. A person who joins gets the part
+  `members:Member` on the existing `base:Person` object ([decision 0001](decisions/0001-member-is-a-part-of-the-person.md)).
+- A **membership** is an object with a period: entry date, optional exit date and fee class. A member
+  may have several memberships over the years ([decision 0002](decisions/0002-memberships-are-periods.md)).
+- A **department** has heads (persons) and members. Department membership is a direct reference
+  between member and department, without an object in between ([decision 0003](decisions/0003-department-membership-as-a-reference.md)).
+- The **board** is not a type. It is a room (`members-board`) and a group that the tenant creates and
+  gives the profile `members:board` ([decision 0004](decisions/0004-board-as-room-and-group.md)).
+
+## Rooms
+
+| Room | Holds |
+|---|---|
+| `members` | members, memberships, fee classes, departments, and the persons of the association |
+| `members-board` | the board's documents |
+
+## Rights
+
+Rights come from the module's profiles; a tenant administrator gives them to groups or accounts.
+On kernel 0.11 the profiles `department-head` and `self` narrow their rights with conditions on the
+data, for example a department head reads the members of the departments they lead
+(`departments.heads = %me`); `registrar`, `reader` and `board` have none. See
+[tenant-admin/README.md](tenant-admin/README.md) for the profiles.
+
+## Dependencies
+
+Requires only `base`. `members:Member` is a part of `base:Person`, and department heads are persons.
+The module knows no other module: links from memberships or fee classes to accounting live in
+customizing modules that require both (see [developer/interfaces.md](developer/interfaces.md)).
+
+## Planned for kernel 0.12
+
+Kernel 0.12 takes rights only from rooms: conditions in profiles and negative rights go away. The
+module will be rebuilt on it. **Planned**, not yet on `main`:
+
+- Each department gets a room of its own below the room `members`; a department head's rights apply
+  in the rooms of their departments instead of through a condition ([decision 0005](decisions/0005-departments-as-rooms.md)).
+- Members are placed into the rooms of their departments by placement rules, so the rooms follow
+  department membership.
+- The module gets code (`ops/`) for the first time: hooks that create and close the room and group
+  of a department, keep the heads and members of those groups in step, and an upgrade step for
+  existing data.
+- The profile `self` and its conditions are replaced by a profile for members and a read-only
+  operation that returns a member's own data.
+- Department heads' rights become narrower, and the right to place and remove objects moves to the
+  module's own account. The file transfer for board documents changes with the kernel's new upload
+  procedure.
