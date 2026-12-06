@@ -4,7 +4,10 @@ The members module (namespace `members:`) manages the members of an association:
 memberships over time, fee classes, departments with their heads, and the board's documents. It is
 declarative only: types, views, profiles and texts, no code of its own.
 
-This documentation describes the state of `main` (last release v0.1.0, built against kernel 0.11). Changes that are planned for kernel 0.12 are marked **planned**.
+This documentation describes the state of `main`, built against kernel 0.11. `main` is ahead of
+the last release v0.1.0: it adds the profile `self`. Changes that are planned for kernel 0.12 are marked **Planned**; they are proposals until the
+module's version for kernel 0.12 is released, and points not yet settled are marked as open
+questions.
 
 | You want to | Read |
 |---|---|

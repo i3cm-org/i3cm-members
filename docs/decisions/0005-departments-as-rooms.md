@@ -15,8 +15,11 @@ form.
 2. Placement rules put a member into the rooms of their departments.
 3. Each department has a group; the module keeps the heads in it, and the group gets the profile
    `members:department-head` at the department's room.
-4. The module's hooks create the room and group with the department and close them when it is
-   deleted. Rooms are found through the department's reference, never by name.
+4. The module's hooks create the room and group with the department, in the same order, and close
+   them when it is deleted. Rooms are found through the department's reference, never by name;
+   groups are found by a fixed name pattern.
+5. The reference from department to room is required. It takes the place of a declared guarantee
+   ("every department has a room"), which the kernel's forms of guarantee cannot express.
 
 ## Alternatives considered
 

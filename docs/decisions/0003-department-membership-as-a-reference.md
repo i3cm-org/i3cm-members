@@ -23,5 +23,6 @@ length of such paths is limited.
 
 ## Consequences
 
-- The rights path of a department head stays short.
+- The rights path of a department head stays short (on kernel 0.11; on kernel 0.12 rights come from
+  rooms, see [0005](0005-departments-as-rooms.md)).
 - When a member left a department is not recorded.

@@ -56,7 +56,8 @@ customizing modules that require both (see [developer/interfaces.md](developer/i
 ## Planned for kernel 0.12
 
 Kernel 0.12 takes rights only from rooms: conditions in profiles and negative rights go away. The
-module will be rebuilt on it. **Planned**, not yet on `main`:
+module will be rebuilt on it. **Planned** (proposals, see decisions 0005 and 0007 to 0010), not yet
+on `main`:
 
 - Each department gets a room of its own below the room `members`; a department head's rights apply
   in the rooms of their departments instead of through a condition ([decision 0005](decisions/0005-departments-as-rooms.md)).
@@ -65,8 +66,20 @@ module will be rebuilt on it. **Planned**, not yet on `main`:
 - The module gets code (`ops/`) for the first time: hooks that create and close the room and group
   of a department, keep the heads and members of those groups in step, and an upgrade step for
   existing data.
-- The profile `self` and its conditions are replaced by a profile for members and a read-only
-  operation that returns a member's own data.
-- Department heads' rights become narrower, and the right to place and remove objects moves to the
-  module's own account. The file transfer for board documents changes with the kernel's new upload
-  procedure.
+- The profile `self` and its conditions are replaced by a profile `member`, given to a group of all
+  members that the module keeps, and a read-only operation that returns a member's own data
+  ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
+- Department heads read members and their persons, no longer memberships or fee classes
+  ([decision 0008](decisions/0008-department-heads-read-members-only.md)).
+- Placing, removing and granting move to the module's own account
+  ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)); department membership
+  becomes mutual ([decision 0010](decisions/0010-department-membership-is-mutual.md)).
+- The file transfer for board documents changes with the kernel's new upload procedure.
+- Personal data: `salutation` and `memberNumber` are the module's personal attributes (names belong
+  to `base:Person`). How they are blanked when a person asks for erasure follows the kernel; a unique
+  member number then needs a replacement value per member.
+- Releases for kernel 0.12 only: after the rebuild no package for kernel 0.11 is made; the state for
+  kernel 0.11 stays at the existing tags.
+
+Open questions: how far the upgrade for existing data goes (all at once or in repeatable steps) is
+not settled yet.

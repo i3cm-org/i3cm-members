@@ -51,4 +51,4 @@ describe.
 
 **Planned** with kernel 0.12: the module gets an upgrade hook that creates the rooms and groups of
 existing departments and places their members, so that rights keep working after the switch to
-rights through rooms. It is meant to be repeatable.
+rights through rooms. Open question: whether it runs at once or in repeatable steps.

@@ -46,8 +46,9 @@ and then assigned to the new document (see the kernel's API documentation on upl
 
 ## Planned for kernel 0.12
 
-**Planned:** rights come only from rooms. The module will create and keep a room and a group for
+**Planned** (a proposal, see the decisions 0005 and 0007 to 0010): rights come only from rooms. The module will create and keep a room and a group for
 each department, and a group for all members; an upgrade step does the same for existing
-departments. A department head gets their rights through the department's group, and members get a
-profile for members through the members' group. The registrar keeps the departments up to date; the
+departments. A department head gets their rights through the department's group, and members get the
+profile `member` through the members' group; members without an account are not in that group.
+Department heads then read members and persons, not memberships or fee classes. The registrar keeps the departments up to date; the
 module keeps rooms and groups in step with them.
