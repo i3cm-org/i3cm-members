@@ -43,7 +43,7 @@ members:BoardDocument (with content), in the room members-board
 
 Rights come from the module's profiles; a tenant administrator gives them to groups or accounts.
 On kernel 0.12 rights carry no conditions; a profile acts at the rooms where it is assigned. On
-`main` the profile `department-head` therefore reads only the departments, and the profile `member`,
+`main` the profile `department-head` therefore grants nothing yet, and the profile `member`,
 which replaces `self`, reads only the fee classes. What they reached through conditions on kernel
 0.11 comes back with the rooms below. See
 [tenant-admin/README.md](tenant-admin/README.md) for the profiles.

@@ -17,21 +17,21 @@ Give each profile to a group (or an account). Suggested groups are in the last c
 |---|---|---|
 | `members:registrar` | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
 | `members:reader` | reads members, memberships, fee classes, departments and persons in `members` | e.g. the treasurer |
-| `members:department-head` | reads the departments in `members`; nothing else yet (see below) | department heads |
+| `members:department-head` | nothing yet (see below) | department heads |
 | `members:board` | reads, writes, creates and deletes board documents in `members-board` | the board |
 | `members:member` | reads the fee classes in `members` | every member with an account |
 
 On kernel 0.12 rights carry no conditions; they act at the rooms where a profile is assigned. A
 profile that held only conditional rights before is therefore narrower for now:
 
-- `members:department-head` no longer reaches the members of a department. That comes with a room
-  per department, which the module will create and give to the department's heads.
+- `members:department-head` grants nothing for now. Reading a department and its members comes
+  with a room per department, which the module will create and give to the department's heads.
 - `members:member` replaces `members:self`. A member's own data will come from an operation of the
   module, not from a right on their person.
 
 Assignments of `members:department-head` and `members:self` are not carried over when a tenant moves
 to kernel 0.12. Do not assign `members:department-head` at the room `members` by hand to make up for
-it: it would then reach every department, and later every member there.
+it: once the profile grants rights again, it would reach every department and every member there.
 
 No profile of the module places objects in rooms or removes them; only the module's own account may
 do that on kernel 0.12.

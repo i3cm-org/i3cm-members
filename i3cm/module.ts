@@ -14,10 +14,9 @@ export const profiles: ProfileDef[] = [
   /** Reads members, memberships and fee classes, e.g. for a treasurer. */
   { name: "reader", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },
-  /** A department head reads the departments. Reading the members of their own departments comes
-   *  with a room per department; until then this profile reaches no member. */
-  { name: "department-head", rights: [
-    { sign: "+", art: ["read"], types: ["members:Department"], room: "members" } ] },
+  /** A department head reads their departments and the members in them. That comes with a room
+   *  per department; until then this profile grants nothing. */
+  { name: "department-head", rights: [] },
   /** The board reads and writes the board documents. Give it to the tenant's group "Board". */
   { name: "board", rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:BoardDocument"], room: "members-board" } ] },

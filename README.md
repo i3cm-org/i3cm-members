@@ -54,8 +54,9 @@ objects, versions, rights and the interfaces for people and agents.
 The members module of i3cm, namespace `members:`. It manages the members of an association: a
 member is a person with memberships (entry, exit, fee class), may belong to several departments,
 and departments have heads. The board has its own documents in a room of its own. Access rules
-follow the domain: the board reads and writes the board documents, a department head sees the
-members of the departments they lead, and a member sees their own data.
+follow the domain: the board reads and writes the board documents; a department head will see the
+members of the departments they lead, and a member their own data, once the rooms per department
+and the module's own data operation are in place.
 
 The module requires only `base` and has no code of its own; it is declarative only.
 

@@ -12,8 +12,8 @@ the module's own code. The module has to load on kernel 0.12 before those are th
 ## Decision
 
 1. All conditions go now. A profile that reached data only through a condition loses that reach
-   until its room exists: `department-head` reads only the departments, `member` (which replaces
-   `self`) reads only the fee classes.
+   until its room exists: `department-head` grants nothing, `member` (which replaces `self`) reads
+   only the fee classes.
 2. No profile is widened to make up for it: nothing that was reachable only under a condition
    becomes reachable for every holder.
 3. User profiles no longer place or remove objects.
