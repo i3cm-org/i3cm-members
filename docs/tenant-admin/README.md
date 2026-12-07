@@ -6,6 +6,10 @@
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/activate
 ```
 
+This version needs a kernel 0.12 with assignments as objects, placement rules, `assign` on
+profiles and rights without a room in profiles; kernel 0.12 candidates without them refuse the
+module.
+
 Activating needs the right to grant rights at the root room. It creates the rooms `members`,
 `members/departments` and `members-board`, the module's profiles and its account `system` with the
 profile `members:keeper`, and runs the module's `upgrade` hook, which creates the group
@@ -57,7 +61,7 @@ it into its groups. To check all groups at once, the registrar calls
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/ops/syncAccounts
 ```
 
-which answers `{added, removed, withoutAccount}`.
+which answers `{added, removed, withoutAccount, unreadable}`.
 
 ### Rooms of departments
 

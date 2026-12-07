@@ -57,17 +57,18 @@ and departments have heads. The board has its own documents in a room of its own
 the domain: the board reads and writes the board documents, a department head reads the members of
 the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires kernel 0.12 and only the module `base`. This version (0.3.0) needs a kernel
-0.12 with assignments as objects and placement rules, `assign` on profiles and rights without a
-room in profiles; kernel 0.12 candidates without them refuse the module. This repository holds the
+The module requires kernel 0.12 and only the module `base`. This version needs a kernel 0.12 with assignments as objects, placement rules, `assign` on
+profiles and rights without a room in profiles; kernel 0.12 candidates without them refuse the
+module. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
 
 ## Rights through rooms
 
 Rights act at rooms and every room below. The module keeps a room for each department below its
-room `members/departments` and creates it itself; a member lies in the rooms of their departments
-besides the room `members`, and a department head's rights act only at the rooms of their
-departments.
+room `members/departments` and creates it itself. A member lies in the rooms of their
+departments, and in the room `members` if it was created there; a member who leaves their last
+department and would lie in no room is put into `members`. A department head's rights act only at
+the rooms of their departments.
 
 - **Departments with room and heads.** When the registrar creates a department, the module creates
   its room, a group `members:department:<id of the department>` in it, and assigns that group the
@@ -87,7 +88,7 @@ departments.
   names them in its answer (`withoutAccount`); when the person gets an account, the module puts it
   into its groups.
 - **Repair.** `POST /v1/modules/members/ops/syncAccounts` rebuilds every group of the module and
-  answers `{added, removed, withoutAccount}`; only the registrar may call it. In the normal case the
+  answers `{added, removed, withoutAccount, unreadable}`; only the registrar may call it. In the normal case the
   hooks keep the groups current.
 - Only the module links a department's room; anyone else, administrators included, gets
   `placement.end_reserved` (409). Nobody assigns `members:department-head` or `members:member` by

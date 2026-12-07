@@ -31,6 +31,8 @@ struct Fake {
     w: RefCell<World>,
     me: String,
     caller_may: bool,
+    /// Every id read with `get`, from any handle.
+    reads: RefCell<Vec<String>>,
 }
 
 struct Sys<'a>(&'a Fake);
@@ -201,9 +203,13 @@ impl World {
             .iter()
             .map(|(t, a)| json!({ "type": t, "attributes": a }))
             .collect();
-        Ok(
-            json!({ "id": id, "rooms": o.rooms, "parts": parts, "references": o.refs, "_version": 1 }),
-        )
+        // as the kernel: only readable targets at the ends
+        let refs: BTreeMap<&String, Vec<&String>> = o
+            .refs
+            .iter()
+            .map(|(k, v)| (k, v.iter().filter(|x| !self.hidden.contains(x)).collect()))
+            .collect();
+        Ok(json!({ "id": id, "rooms": o.rooms, "parts": parts, "references": refs, "_version": 1 }))
     }
 
     fn query(&self, t: &str, filter: &Value) -> Value {
@@ -257,6 +263,7 @@ impl Host for Fake {
         self.me.clone()
     }
     fn get(&self, id: &str) -> Result<Value, String> {
+        self.reads.borrow_mut().push(id.into());
         self.w.borrow().view(id)
     }
     fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
@@ -338,6 +345,7 @@ fn tenant() -> Fake {
         w: RefCell::new(w),
         me: "nobody".into(),
         caller_may: true,
+        reads: RefCell::new(vec![]),
     }
 }
 

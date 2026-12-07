@@ -13,14 +13,28 @@ pub struct Outcome {
     pub removed: Vec<String>,
     /// Persons who belong into a group but have no account, so they cannot be members of one.
     pub without_account: Vec<String>,
+    /// Group memberships whose member the module's account cannot read; they are kept.
+    pub unreadable: Vec<String>,
+}
+
+fn push_once(list: &mut Vec<String>, id: &str) {
+    if !list.iter().any(|x| x == id) {
+        list.push(id.to_string());
+    }
 }
 
 impl Outcome {
+    pub fn without(&mut self, person: &str) {
+        push_once(&mut self.without_account, person);
+    }
+
+    pub fn unreadable(&mut self, person: &str) {
+        push_once(&mut self.unreadable, person);
+    }
+
     pub fn to_json(&self) -> Value {
-        let mut without = self.without_account.clone();
-        without.sort();
-        without.dedup();
-        json!({ "added": self.added, "removed": self.removed, "withoutAccount": without })
+        json!({ "added": self.added, "removed": self.removed,
+                "withoutAccount": self.without_account, "unreadable": self.unreadable })
     }
 }
 
@@ -131,16 +145,56 @@ pub fn all_of(host: &dyn Host, t: &str) -> Result<Vec<String>, String> {
     }
 }
 
-/// The memberships of a group as `(membership, member)`.
+/// Is this the kernel's answer for an object the identity cannot read (or that is gone)?
+pub fn is_not_found(e: &str) -> bool {
+    serde_json::from_str::<Value>(e).is_ok_and(|v| v["error_id"] == "object.not_found")
+}
+
+/// The memberships of a group as `(membership, member)`. A membership that is gone is skipped;
+/// other errors are passed on.
 pub fn group_members(host: &dyn Host, group: &str) -> Result<Vec<(String, String)>, String> {
+    Ok(group_memberships(host, group)?.0)
+}
+
+/// The memberships of a group as `(membership, member)`, and apart the memberships whose member
+/// the identity cannot read (the kernel shows only readable targets at an end).
+pub fn group_memberships(
+    host: &dyn Host,
+    group: &str,
+) -> Result<(Vec<(String, String)>, Vec<String>), String> {
     let view = host.get(group)?;
     let mut out = vec![];
+    let mut hidden = vec![];
     for m in end_of(host, &view, group, "memberships")? {
-        let Ok(mview) = host.get(&m) else {
-            continue;
+        let mview = match host.get(&m) {
+            Ok(v) => v,
+            Err(e) if is_not_found(&e) => continue,
+            Err(e) => return Err(e),
         };
-        if let Some(member) = first_end(&mview, "member") {
-            out.push((m, member));
+        match first_end(&mview, "member") {
+            Some(member) => out.push((m, member)),
+            None => hidden.push(m),
+        }
+    }
+    Ok((out, hidden))
+}
+
+/// The memberships of one person, read from the person's own end `groupMemberships`, as
+/// `(membership, group)`. Cheaper than reading every membership of a large group.
+pub fn person_memberships(
+    host: &dyn Host,
+    view: &Value,
+    person: &str,
+) -> Result<Vec<(String, String)>, String> {
+    let mut out = vec![];
+    for m in end_of(host, view, person, "groupMemberships")? {
+        let mview = match host.get(&m) {
+            Ok(v) => v,
+            Err(e) if is_not_found(&e) => continue,
+            Err(e) => return Err(e),
+        };
+        if let Some(group) = first_end(&mview, "group") {
+            out.push((m, group));
         }
     }
     Ok(out)
@@ -171,14 +225,33 @@ fn room_of(view: &Value) -> Option<String> {
         .map(String::from)
 }
 
-/// A group of the module with its room and its current memberships.
+/// A group of the module with its room.
 pub struct GroupState {
     /// The group's id, or the local name of a group planned in this order.
     pub group: String,
     /// The room of the group (id or local name).
     pub room: String,
-    /// `(membership, member)`; empty for a new group.
-    pub members: Vec<(String, String)>,
+    /// The group is planned in this order: it has no memberships yet.
+    pub new: bool,
+}
+
+impl GroupState {
+    /// All memberships of the group as `(membership, member)`; none for a new group. Memberships
+    /// whose member the identity cannot read are kept and reported as `unreadable`.
+    pub fn members(
+        &self,
+        host: &dyn Host,
+        plan: &mut Plan,
+    ) -> Result<Vec<(String, String)>, String> {
+        if self.new {
+            return Ok(vec![]);
+        }
+        let (members, hidden) = group_memberships(host, &self.group)?;
+        for m in hidden {
+            plan.outcome.unreadable(&m);
+        }
+        Ok(members)
+    }
 }
 
 /// Make sure a group named `name` exists in `room`, assigned `profile` at that room with
@@ -190,29 +263,27 @@ fn ensure_group(
     room: &str,
     profile: &str,
 ) -> Result<GroupState, String> {
+    let profile_id = find_profile(host, profile)?;
     match find_group(host, name)? {
         Some(group) => {
             let gview = host.get(&group)?;
             let room = room_of(&gview).unwrap_or_else(|| room.to_string());
-            let profile_id = find_profile(host, profile)?;
             if !has_assignment(host, &group, &profile_id)? {
                 assign(plan, &room, &group, &profile_id);
             }
-            let members = group_members(host, &group)?;
             Ok(GroupState {
                 group,
                 room,
-                members,
+                new: false,
             })
         }
         None => {
-            let profile_id = find_profile(host, profile)?;
             let group = plan.create("group", room, GROUP, json!({ "name": name }));
             assign(plan, room, &group, &profile_id);
             Ok(GroupState {
                 group,
                 room: room.to_string(),
-                members: vec![],
+                new: true,
             })
         }
     }
@@ -242,8 +313,10 @@ pub fn ensure_department(
     plan: &mut Plan,
     department: &str,
 ) -> Result<Option<(Value, GroupState)>, String> {
-    let Ok(view) = host.get(department) else {
-        return Ok(None);
+    let view = match host.get(department) {
+        Ok(v) => v,
+        Err(e) if is_not_found(&e) => return Ok(None),
+        Err(e) => return Err(e),
     };
     let Some(d) = part(&view, DEPARTMENT) else {
         return Ok(None);
@@ -268,43 +341,64 @@ pub fn ensure_department(
     Ok(Some((view, state)))
 }
 
-/// Split persons into those with an account and those without. Persons the identity cannot read
-/// are left out.
-pub fn with_account(host: &dyn Host, persons: &[String]) -> (Vec<String>, Vec<String>) {
-    let mut with = vec![];
-    let mut without = vec![];
+/// Split persons into those with an account and those without; persons the identity cannot read
+/// go to `plan.outcome.unreadable`.
+pub fn with_account(
+    host: &dyn Host,
+    plan: &mut Plan,
+    persons: &[String],
+) -> Result<Vec<String>, String> {
+    let mut with: Vec<String> = vec![];
     for p in persons {
-        if with.contains(p) || without.contains(p) {
+        if with.contains(p) {
             continue;
         }
-        let Ok(view) = host.get(p) else {
-            continue;
+        let view = match host.get(p) {
+            Ok(v) => v,
+            Err(e) if is_not_found(&e) => {
+                plan.outcome.unreadable(p);
+                continue;
+            }
+            Err(e) => return Err(e),
         };
         if part(&view, ACCOUNT).is_some() {
             with.push(p.clone());
         } else {
-            without.push(p.clone());
+            plan.outcome.without(p);
         }
     }
-    (with, without)
+    Ok(with)
 }
 
 /// Bring memberships of a group to the target: every person in `desired` is a member exactly once;
-/// of the memberships in `current`, those of other persons and duplicates end. Only the memberships
-/// passed in `current` are looked at.
+/// of the memberships in `current`, duplicates end, and so do those of other persons, unless the
+/// module's account cannot read the person: such a membership is kept and the person reported.
+/// Only the memberships passed in `current` are looked at.
 pub fn sync_group(
+    host: &dyn Host,
     plan: &mut Plan,
     state: &GroupState,
     current: &[(String, String)],
     desired: &[String],
-) {
+) -> Result<(), String> {
     let mut kept: Vec<&str> = vec![];
     for (membership, member) in current {
-        if desired.contains(member) && !kept.contains(&member.as_str()) {
-            kept.push(member);
-        } else {
+        if kept.contains(&member.as_str()) {
             plan.delete(membership);
-            if !desired.contains(member) {
+            continue;
+        }
+        if desired.contains(member) {
+            kept.push(member);
+            continue;
+        }
+        match host.get(member) {
+            Err(e) if is_not_found(&e) => {
+                plan.outcome.unreadable(membership);
+                kept.push(member);
+            }
+            Err(e) => return Err(e),
+            Ok(_) => {
+                plan.delete(membership);
                 plan.outcome.removed.push(member.clone());
             }
         }
@@ -319,6 +413,7 @@ pub fn sync_group(
         plan.link("base:GroupMembership.member", &m, person);
         plan.outcome.added.push(person.clone());
     }
+    Ok(())
 }
 
 /// The department's group to its heads: heads with an account are members, nobody else.
@@ -327,9 +422,30 @@ pub fn sync_department(host: &dyn Host, plan: &mut Plan, department: &str) -> Re
         return Ok(());
     };
     let heads = end_of(host, &view, department, "heads")?;
-    let (with, without) = with_account(host, &heads);
-    plan.outcome.without_account.extend(without);
-    let current = state.members.clone();
-    sync_group(plan, &state, &current, &with);
-    Ok(())
+    let with = with_account(host, plan, &heads)?;
+    let current = state.members(host, plan)?;
+    sync_group(host, plan, &state, &current, &with)
+}
+
+/// One person in one group of the module, read from the person's own memberships: a member
+/// exactly once when `wanted`, else not at all.
+pub fn sync_person(
+    host: &dyn Host,
+    plan: &mut Plan,
+    state: &GroupState,
+    own: &[(String, String)],
+    person: &str,
+    wanted: bool,
+) -> Result<(), String> {
+    let current: Vec<(String, String)> = own
+        .iter()
+        .filter(|(_, g)| !state.new && *g == state.group)
+        .map(|(m, _)| (m.clone(), person.to_string()))
+        .collect();
+    let desired = if wanted {
+        vec![person.to_string()]
+    } else {
+        vec![]
+    };
+    sync_group(host, plan, state, &current, &desired)
 }

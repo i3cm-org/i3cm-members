@@ -37,9 +37,9 @@ members:BoardDocument (with content), in the room members-board
 
 | Room | Holds |
 |---|---|
-| `members` | members, memberships, fee classes, departments, the persons of the association, the group `members:members` |
+| `members` | memberships, fee classes, departments, the persons of the association created there, the group `members:members` |
 | `members/departments` | the rooms of the departments, nothing else |
-| one room per department, below `members/departments` | the department, its members (also in `members`), its group `members:department:<id>` with its memberships, and the assignment of `members:department-head` |
+| one room per department, below `members/departments` | the department, its members, its group `members:department:<id>` with its memberships, and the assignment of `members:department-head` |
 | `members-board` | the board's documents |
 
 A department's room carries the department's name at creation; it does not follow a rename, and two
@@ -51,7 +51,7 @@ name ([decision 0005](decisions/0005-departments-as-rooms.md)).
 | Rule | Places | Into |
 |---|---|---|
 | `departmentInRoom` | a department | the room at its end `room` |
-| `memberInDepartments` | a member (the whole person object) | the room of each of its departments; the room `members` when it is in none |
+| `memberInDepartments` | a member (the whole person object) | the room of each of its departments; the room `members` only as a fallback, when a member leaves its last department and would lie in no room |
 
 Unlinking a department takes back exactly that placement. The end `room` is required, so every
 department has a target. Only the module's account links or unlinks it, also when the department is
@@ -97,6 +97,11 @@ only what differs, so a second run writes nothing and their order in one order d
 | `syncAccounts` | called by the registrar | rebuilds every group; a repair tool |
 | `myMembership` | called by a member | the caller's own data, read only |
 | `upgrade` | on activation and on every new version | builds all of the above for the existing data, in one go |
+
+Members of a group whom the module's account cannot read keep their membership; the hooks name
+those group memberships as `unreadable`. The hooks for one person (`syncMembers`, `syncAccount`) read only that
+person's own group memberships; `syncAccounts` and `upgrade` read every member, department, head
+and group membership once, which bounds them by the kernel's deadline of 10 s for one order.
 
 Groups are found by a fixed name (`members:department:<id>`, `members:members`); group names are
 unique in a tenant. After a department is deleted its end `room` is gone, so `closeDepartment` finds

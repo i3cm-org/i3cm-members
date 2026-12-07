@@ -44,6 +44,8 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read"], types: ["base:Room", "base:Group", "base:GroupMembership", "base:Assignment", "base:PersonAccount"], room: "members" },
     /* heads may be persons outside the room members; an account is read where the person lives */
     { sign: "+", art: ["read"], types: ["base:Person", "base:PersonAccount"], room: "root" },
+    /* the hooks find the profiles they assign by name */
+    { sign: "+", art: ["read"], types: ["base:Profile"], room: "root" },
     { sign: "+", art: ["create", "delete"], types: ["base:Room"], room: "members" },
     { sign: "+", art: ["grant"], types: ["base:Assignment", "base:Group", "base:GroupMembership"], room: "members" },
     /* a person carries types of other modules too; a right on * places all of them */

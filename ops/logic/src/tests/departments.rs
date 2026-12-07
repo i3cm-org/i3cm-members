@@ -238,3 +238,78 @@ fn close_department_keeps_a_room_outside_the_departments() {
     assert!(f.group("members:department:d9").is_none());
     assert!(f.has("r-members", ROOM));
 }
+
+#[test]
+fn sync_heads_keeps_a_head_the_module_cannot_read() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1", "h2"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let g = f.group("members:department:d1").unwrap();
+    let m2 = f
+        .refs("h2", "groupMemberships")
+        .into_iter()
+        .find(|m| f.refs(m, "group") == vec![g.clone()])
+        .unwrap();
+    f.hide("h2");
+    let out = sync_heads(&f, &hook("d1", "link")).unwrap();
+    assert_eq!(out["removed"], json!([]));
+    assert_eq!(out["unreadable"], json!([m2]), "the membership is named");
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1", "h2"]);
+}
+
+#[test]
+fn close_department_without_group_takes_the_room_from_old() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let room = f.refs("d1", "room")[0].clone();
+    let g = f.group("members:department:d1").unwrap();
+    f.remove(&g);
+    f.remove("d1");
+    let mut params = hook("d1", "delete");
+    params["old"] = json!({ "references": { "room": [room] } });
+    let out = close_department(&f, &params).unwrap();
+    assert_eq!(out["closed"], true);
+    assert_eq!(out["group"], Value::Null);
+    assert!(!f.has(&room, ROOM));
+}
+
+#[test]
+fn group_members_passes_on_errors_other_than_not_found() {
+    struct Failing<'a>(&'a Fake);
+    impl Host for Failing<'_> {
+        fn me(&self) -> String {
+            self.0.me()
+        }
+        fn get(&self, id: &str) -> Result<Value, String> {
+            if self.0.has(id, GROUP_MEMBERSHIP) {
+                return Err(error("module.timeout", 400, "deadline", "", json!({})));
+            }
+            self.0.get(id)
+        }
+        fn ends(&self, id: &str, end: &str, o: u32, l: u32) -> Result<Vec<String>, String> {
+            self.0.ends(id, end, o, l)
+        }
+        fn order(&self, ops: &Value) -> Result<Value, String> {
+            self.0.order(ops)
+        }
+        fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+            self.0.may(id, art)
+        }
+        fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
+            self.0.query(t, filter)
+        }
+        fn rooms(&self) -> Result<Value, String> {
+            self.0.rooms()
+        }
+        fn system(&self) -> Result<Box<dyn Host + '_>, String> {
+            Ok(Box::new(Failing(self.0)))
+        }
+    }
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let g = f.group("members:department:d1").unwrap();
+    let e = crate::structure::group_members(&Failing(&f), &g).unwrap_err();
+    assert_eq!(error_id(&e), "module.timeout");
+}

@@ -28,21 +28,25 @@ pub fn sync_heads(host: &dyn Host, params: &Value) -> Result<Value, String> {
 
 /// Hook `after` on `delete` of a department, as the carrier: finds the group by the department's
 /// id in its name and the room as the room the group lies in; deletes the group (its memberships
-/// and its assignment end with it), then the room.
+/// and its assignment end with it), then the room. Without a group it takes the room from the
+/// deleted department's references in `old`, if the kernel passes them; otherwise it reports
+/// that it found no room. Only a room directly below `members/departments` is deleted.
 pub fn close_department(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "closeDepartment")?;
     let sys = host.system()?;
-    let Some(group) = find_group(sys.as_ref(), &department_group(id))? else {
-        return Ok(json!({ "closed": false }));
+    let mut ops = vec![];
+    let group = find_group(sys.as_ref(), &department_group(id))?;
+    let room = match &group {
+        Some(group) => {
+            ops.push(json!({ "op": "delete", "id": group }));
+            sys.get(group)?["rooms"]
+                .as_array()
+                .and_then(|r| r.first())
+                .and_then(Value::as_str)
+                .map(String::from)
+        }
+        None => first_end(&params["old"], "room"),
     };
-    let gview = sys.get(&group)?;
-    let mut ops = vec![json!({ "op": "delete", "id": group })];
-    let room = gview["rooms"]
-        .as_array()
-        .and_then(|r| r.first())
-        .and_then(Value::as_str)
-        .map(String::from);
-    // only a room below `members/departments` is the department's room
     let mut deleted_room = Value::Null;
     if let Some(room) = room {
         let parent = room_id(sys.as_ref(), DEPARTMENTS_ROOM)?;
@@ -53,6 +57,10 @@ pub fn close_department(host: &dyn Host, params: &Value) -> Result<Value, String
             deleted_room = json!(room);
         }
     }
-    sys.order(&Value::Array(ops))?;
-    Ok(json!({ "closed": true, "group": group, "room": deleted_room }))
+    if !ops.is_empty() {
+        sys.order(&Value::Array(ops))?;
+    }
+    Ok(
+        json!({ "closed": group.is_some() || !deleted_room.is_null(), "group": group, "room": deleted_room }),
+    )
 }

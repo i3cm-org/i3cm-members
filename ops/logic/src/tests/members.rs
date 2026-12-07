@@ -65,13 +65,35 @@ fn sync_members_without_account_is_no_error() {
 fn sync_members_after_the_whole_object_is_deleted() {
     let f = tenant();
     f.person("a", "Adams", true, true);
-    f.person("c", "Clark", true, true);
     sync_members(&f, &member_hook("a", "create")).unwrap();
-    sync_members(&f, &member_hook("c", "create")).unwrap();
-    // the kernel ends links of a deleted object; a membership left over would be ended here
+    let n = f.order_count();
+    // the kernel ends the memberships of a deleted object with it
     f.w.borrow_mut().objs.remove("a");
+    let out = sync_members(&f, &member_hook("a", "delete")).unwrap();
+    assert_eq!(f.order_count(), n, "nothing to write");
+    assert_eq!(out["removed"], json!([]));
+}
+
+#[test]
+fn sync_members_reads_only_the_persons_own_memberships() {
+    let f = tenant();
+    for p in ["a", "b", "c"] {
+        f.person(p, "Adams", true, true);
+        sync_members(&f, &member_hook(p, "create")).unwrap();
+    }
+    let others: Vec<String> = f
+        .refs("b", "groupMemberships")
+        .into_iter()
+        .chain(f.refs("c", "groupMemberships"))
+        .collect();
+    f.reads.borrow_mut().clear();
+    f.take_part("a", MEMBER);
     sync_members(&f, &member_hook("a", "delete")).unwrap();
-    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["c"]);
+    assert!(
+        !f.reads.borrow().iter().any(|r| others.contains(r)),
+        "no membership of another person is read"
+    );
+    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["b", "c"]);
 }
 
 // --- syncAccount
@@ -108,7 +130,7 @@ fn sync_account_passes_over_unreadable_and_unrelated_persons() {
     let out = sync_account(&f, &account_hook("x", "create")).unwrap();
     assert_eq!(
         out,
-        json!({ "added": [], "removed": [], "withoutAccount": [] })
+        json!({ "added": [], "removed": [], "withoutAccount": [], "unreadable": [] })
     );
     f.person("y", "Young", true, true);
     f.hide("y");

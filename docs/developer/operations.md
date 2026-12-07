@@ -23,7 +23,9 @@ order is refused.
 | group memberships | — | the room of their group | the group's end `memberships` |
 
 A person is a member of a group only with an account (`base:PersonAccount` on the person). The
-hooks pass over persons without one and name them in their answer as `withoutAccount`.
+hooks pass over persons without one and name them in their answer as `withoutAccount`. A member
+of a group whom the module's account cannot read (a head in a room it does not reach, for example)
+keeps their membership; the answer names that group membership under `unreadable`.
 
 ## Hooks on departments
 
@@ -39,19 +41,26 @@ hooks pass over persons without one and name them in their answer as `withoutAcc
 - **`closeDepartment`**, after a department is deleted: finds the group by the department's id in
   its name, deletes it (its memberships and its assignment end with it), and deletes the room the
   group lies in if that room lies directly below `members/departments`. It runs after the delete,
-  because before it the department still lies in its room. Without a group it does nothing.
+  because before it the department still lies in its room. Without a group it takes the room from
+  the deleted department's references in `old` if the kernel passes them; otherwise it answers
+  `closed: false` with `room: null`, and the room is left for the tenant administrator.
 
 ## Hooks on members and accounts
 
 - **`syncMembers`**, after `members:Member` is created or deleted, also when it is attached to or
   detached from an existing person: the person is in the group `members:members` exactly when it
   carries `members:Member` and has an account. Creates the group with its assignment when missing.
+  It reads only the person's own group memberships (its end `groupMemberships`), never all
+  memberships of the group. When the whole person was deleted, its memberships ended with it and
+  nothing is left to do.
 - **`syncAccount`**, after `base:PersonAccount` is created or deleted on a person: for this person,
   the group `members:members` if it is a member, and the groups of all departments it heads. A
   person the module's account cannot read, or one that is neither member nor head, is passed over
-  without an error.
+  without an error. Like `syncMembers`, it reads only the person's own group memberships.
 
-Hook answers are `{added, removed, withoutAccount}` with person ids.
+Hook answers are `{added, removed, withoutAccount, unreadable}`: person ids, and ids of group
+memberships under `unreadable`. The exception is
+`closeDepartment`, which answers `{closed, group, room}` with the ids of what it deleted.
 
 ## `syncAccounts`
 
@@ -61,7 +70,8 @@ assignment and heads. It is a repair tool, for instance after accounts were crea
 was not active; in the normal case the hooks keep the groups current.
 
 Only a caller who may create departments in the room `members` may call it, that is the registrar.
-Answer: `{"added": [...], "removed": [...], "withoutAccount": [...]}` (person ids).
+Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable": [...]}`
+(person ids; group memberships under `unreadable`).
 
 | Error | Status | When |
 |---|---|---|
@@ -105,7 +115,7 @@ kernel answers the module's operations, and orders that would run its hooks, wit
 departments by the placement rules.
 
 The upgrade runs within the kernel's deadline of 10 seconds for module code. It reads every member,
-every department and every head once; a tenant with very many members or departments may exceed the
+every department, every head and every group membership of the module's groups once; a tenant with very many members or departments may exceed the
 deadline, and the sync of the module is then retried.
 
 ## Errors of all operations

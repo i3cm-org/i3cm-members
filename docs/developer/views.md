@@ -22,7 +22,7 @@ they lead and their members, without memberships: the tabs `memberships` are emp
 
 The module has no buttons and no browser code.
 
-## Planned for kernel 0.12
+## Planned
 
 **Planned:** pages per level (person, account, data) as the kernel's frame offers them, and icons and colours for
 the views and types.

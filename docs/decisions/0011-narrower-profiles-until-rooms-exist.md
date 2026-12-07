@@ -5,6 +5,11 @@
 - Date: 2026-12-07
 - Note (2026-12-07): with 0.3.0 the interim ends: `department-head` reads its department's members
   at the department's room, and `member` is assigned by the module. Points 2 and 3 still hold.
+  The module's own account exists now, but "persons of the association must be created in the
+  room `members`" has not ended entirely: the placement rule puts a member into the rooms of their
+  departments, and into `members` only as a fallback when the member leaves their last department.
+  A person created elsewhere that belongs to no department is not placed into `members`; create
+  such persons in `members`, as before.
 
 ## Context
 

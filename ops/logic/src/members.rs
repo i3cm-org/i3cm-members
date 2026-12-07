@@ -4,86 +4,82 @@
 use crate::structure::*;
 use crate::*;
 
-/// Is the person a member, and has it an account? `None` when the identity cannot read it.
-fn member_and_account(host: &dyn Host, person: &str) -> Option<(Value, bool, bool)> {
-    let view = host.get(person).ok()?;
+/// The person's view, whether it is a member and whether it has an account. `None` when the
+/// identity cannot read it (or it is gone).
+fn member_and_account(
+    host: &dyn Host,
+    person: &str,
+) -> Result<Option<(Value, bool, bool)>, String> {
+    let view = match host.get(person) {
+        Ok(v) => v,
+        Err(e) if is_not_found(&e) => return Ok(None),
+        Err(e) => return Err(e),
+    };
     let member = part(&view, MEMBER).is_some();
     let account = part(&view, ACCOUNT).is_some();
-    Some((view, member, account))
-}
-
-/// One person in the group of all members: in it exactly when it is a member with an account.
-fn sync_person_in_members_group(
-    host: &dyn Host,
-    plan: &mut Plan,
-    person: &str,
-    member: bool,
-    account: bool,
-) -> Result<(), String> {
-    let state = ensure_members_group(host, plan)?;
-    let current: Vec<(String, String)> = state
-        .members
-        .iter()
-        .filter(|(_, m)| m == person)
-        .cloned()
-        .collect();
-    if member && !account {
-        plan.outcome.without_account.push(person.to_string());
-    }
-    let desired = if member && account {
-        vec![person.to_string()]
-    } else {
-        vec![]
-    };
-    sync_group(plan, &state, &current, &desired);
-    Ok(())
+    Ok(Some((view, member, account)))
 }
 
 /// Hook `after` on `create` and `delete` of `members:Member` (also `attach` and `detach`), as the
 /// carrier: the person is in the group of all members exactly when it carries `members:Member` and
-/// `base:PersonAccount`.
+/// `base:PersonAccount`. Reads only the person's own group memberships. When the whole person was
+/// deleted, its memberships ended with it and nothing is left to do.
 pub fn sync_members(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "syncMembers")?;
     let sys = host.system()?;
     let mut plan = Plan::default();
-    let (member, account) = match member_and_account(sys.as_ref(), id) {
-        Some((_, m, a)) => (m, a),
-        // deleted with the whole object: its memberships end with it; drop any left over
-        None => (false, false),
+    let Some((view, member, account)) = member_and_account(sys.as_ref(), id)? else {
+        return Ok(plan.outcome.to_json());
     };
-    sync_person_in_members_group(sys.as_ref(), &mut plan, id, member, account)?;
+    if member && !account {
+        plan.outcome.without(id);
+    }
+    let own = person_memberships(sys.as_ref(), &view, id)?;
+    let state = ensure_members_group(sys.as_ref(), &mut plan)?;
+    sync_person(sys.as_ref(), &mut plan, &state, &own, id, member && account)?;
     Ok(plan.run(sys.as_ref())?.to_json())
 }
 
 /// Hook `after` on `create` and `delete` of `base:PersonAccount`, as the carrier: for this one
-/// person, the group of all members if it is a member, and the groups of the departments it heads.
-/// A person the carrier cannot read, or that is neither member nor head, is passed over.
+/// person, the group of all members, and the groups of the departments it heads. Reads only the
+/// person's own group memberships. A person the carrier cannot read, or that is neither member
+/// nor head, is passed over.
 pub fn sync_account(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "syncAccount")?;
     let sys = host.system()?;
     let mut plan = Plan::default();
-    let Some((view, member, account)) = member_and_account(sys.as_ref(), id) else {
+    let Some((view, member, account)) = member_and_account(sys.as_ref(), id)? else {
         return Ok(plan.outcome.to_json());
     };
-    if member {
-        sync_person_in_members_group(sys.as_ref(), &mut plan, id, member, account)?;
+    let heads_of = end_of(sys.as_ref(), &view, id, "headOfDepartments")?;
+    if (member || !heads_of.is_empty()) && !account {
+        plan.outcome.without(id);
     }
-    for department in end_of(sys.as_ref(), &view, id, "headOfDepartments")? {
-        sync_department(sys.as_ref(), &mut plan, &department)?;
+    let own = person_memberships(sys.as_ref(), &view, id)?;
+    if member || !own.is_empty() {
+        let state = ensure_members_group(sys.as_ref(), &mut plan)?;
+        sync_person(sys.as_ref(), &mut plan, &state, &own, id, member && account)?;
+    }
+    for department in heads_of {
+        if let Some((_, state)) = ensure_department(sys.as_ref(), &mut plan, &department)? {
+            sync_person(sys.as_ref(), &mut plan, &state, &own, id, account)?;
+        }
     }
     Ok(plan.run(sys.as_ref())?.to_json())
 }
 
 /// Every group of the module to its target state: the group of all members, and for each
 /// department its room, group, assignment and heads. Writes in one order call.
+///
+/// Cost: one read per member, per department, per head and per group membership, besides two
+/// queries per group. All of it must fit the kernel's deadline of 10 s for one order.
 pub fn reconcile_all(host: &dyn Host) -> Result<Outcome, String> {
     let mut plan = Plan::default();
     let state = ensure_members_group(host, &mut plan)?;
     let persons = all_of(host, MEMBER)?;
-    let (with, without) = with_account(host, &persons);
-    plan.outcome.without_account.extend(without);
-    let current = state.members.clone();
-    sync_group(&mut plan, &state, &current, &with);
+    let with = with_account(host, &mut plan, &persons)?;
+    let current = state.members(host, &mut plan)?;
+    sync_group(host, &mut plan, &state, &current, &with)?;
     for department in all_of(host, DEPARTMENT)? {
         sync_department(host, &mut plan, &department)?;
     }
