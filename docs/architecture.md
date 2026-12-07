@@ -4,20 +4,19 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, required modules, rooms, profiles, named filters |
+| Manifest | `i3cm/module.ts` | name, version, required modules, rooms, profiles, carrier, placement rules, named filters, operations, hooks |
 | Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
 | Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board` |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
 | UI templates | `i3cm/ui/members.html` | snippets for a member and a board document |
-
-There is no `ops/` directory: the module has no operations, hooks or schedules. Everything it does
-is declared and carried out by the kernel.
+| Code | `ops/` | operations and hooks as a WebAssembly component (Rust): `logic/` holds the logic and its tests, `component/` the binding to the kernel |
 
 ## Data model
 
 ```
-base:Person ──(part)── members:Member ──departments──▶ members:Department ──heads──▶ base:Person
-                               │
+base:Person ──(part)── members:Member ──departments (mutual)──▶ members:Department ──heads──▶ base:Person
+                               │                                        │
+                               │                                        └──room──▶ base:Room (one per department)
                                └──memberships──▶ members:Membership ──feeClass──▶ members:FeeClass
 
 members:BoardDocument (with content), in the room members-board
@@ -27,8 +26,10 @@ members:BoardDocument (with content), in the room members-board
   `members:Member` on the existing `base:Person` object ([decision 0001](decisions/0001-member-is-a-part-of-the-person.md)).
 - A **membership** is an object with a period: entry date, optional exit date and fee class. A member
   may have several memberships over the years ([decision 0002](decisions/0002-memberships-are-periods.md)).
-- A **department** has heads (persons) and members. Department membership is a direct reference
-  between member and department, without an object in between ([decision 0003](decisions/0003-department-membership-as-a-reference.md)).
+- A **department** has heads (persons) and members, and a room of its own. Department membership is
+  a direct, mutual reference between member and department, without an object in between
+  ([decision 0003](decisions/0003-department-membership-as-a-reference.md),
+  [decision 0010](decisions/0010-department-membership-is-mutual.md)).
 - The **board** is not a type. It is a room (`members-board`) and a group that the tenant creates and
   gives the profile `members:board` ([decision 0004](decisions/0004-board-as-room-and-group.md)).
 
@@ -36,56 +37,84 @@ members:BoardDocument (with content), in the room members-board
 
 | Room | Holds |
 |---|---|
-| `members` | members, memberships, fee classes, departments, and the persons of the association |
+| `members` | members, memberships, fee classes, departments, the persons of the association, the group `members:members` |
+| `members/departments` | the rooms of the departments, nothing else |
+| one room per department, below `members/departments` | the department, its members (also in `members`), its group `members:department:<id>` with its memberships, and the assignment of `members:department-head` |
 | `members-board` | the board's documents |
+
+A department's room carries the department's name at creation; it does not follow a rename, and two
+rooms may carry the same name. The module finds a room through the department's end `room`, never by
+name ([decision 0005](decisions/0005-departments-as-rooms.md)).
+
+## Placement rules
+
+| Rule | Places | Into |
+|---|---|---|
+| `departmentInRoom` | a department | the room at its end `room` |
+| `memberInDepartments` | a member (the whole person object) | the room of each of its departments; the room `members` when it is in none |
+
+Unlinking a department takes back exactly that placement. The end `room` is required, so every
+department has a target. Only the module's account links or unlinks it, also when the department is
+created; anyone else gets `placement.end_reserved` (409).
 
 ## Rights
 
-Rights come from the module's profiles; a tenant administrator gives them to groups or accounts.
-On kernel 0.12 rights carry no conditions; a profile acts at the rooms where it is assigned
-([decision 0011](decisions/0011-narrower-profiles-until-rooms-exist.md)):
+Rights come from the module's profiles and act at the rooms where a profile is assigned and below.
+Profiles carry no conditions.
 
-- The profile `department-head` grants nothing yet.
-- The profile `member` replaces `self` and reads only the fee classes
+| Profile | Assigned | By |
+|---|---|---|
+| `registrar`, `reader`, `board` | to people (`assign: "person"`); their rights name the module's rooms | the tenant administrator |
+| `department-head` | to the group of each department, at the department's room (`assign: "data"`) | the module |
+| `member` | to the group `members:members`, at the room `members` (`assign: "data"`) | the module |
+| `keeper` | to the module's account `system` (`assign: "account"`) | the kernel, at activation |
+
+- `department-head` and `member` name no room in their rights; they act only at the room of the
+  assignment the module makes. `department-head` reads the department, members and persons, not
+  memberships or fee classes ([decision 0008](decisions/0008-department-heads-read-members-only.md)).
+  `member` reads the fee classes; a member's own data come from the operation `myMembership`
   ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
-- No profile places objects in rooms or removes them; on kernel 0.12 only accounts of modules may
-  do that ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)). The module has
-  no account of its own yet, so persons of the association are created in the room `members`.
+- `keeper` is the only profile that places, removes or grants
+  ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)). It reads the module's
+  types, persons and accounts (also in the root room, where heads may live), writes departments
+  (for the end `room`), creates and deletes rooms, grants groups, group memberships and
+  assignments, and places and removes objects of every type in `members` (a person carries types of
+  other modules too). It holds every right of `department-head` and `member` itself, so it may
+  assign them.
 
-What `department-head` and `member` reached through conditions on kernel 0.11 comes back with the
-rooms below. See [tenant-admin/README.md](tenant-admin/README.md) for the profiles.
+## Code
+
+The module's account runs every hook; the hooks bring the structure to a target state and write
+only what differs, so a second run writes nothing and their order in one order does not matter.
+
+| Operation | Runs | Does |
+|---|---|---|
+| `departmentRoom` | after a department is created | creates the room and links it in the same order, the group and its assignment, and puts the heads in |
+| `syncHeads` | after a head is linked or unlinked | the department's group holds exactly its heads with an account |
+| `closeDepartment` | after a department is deleted | deletes the group (its memberships and assignment end with it), then the room |
+| `syncMembers` | after `members:Member` is created, attached, detached or deleted | the person is in `members:members` exactly when it is a member with an account |
+| `syncAccount` | after `base:PersonAccount` is created or deleted | the same for this person, and the groups of the departments it heads |
+| `syncAccounts` | called by the registrar | rebuilds every group; a repair tool |
+| `myMembership` | called by a member | the caller's own data, read only |
+| `upgrade` | on activation and on every new version | builds all of the above for the existing data, in one go |
+
+Groups are found by a fixed name (`members:department:<id>`, `members:members`); group names are
+unique in a tenant. After a department is deleted its end `room` is gone, so `closeDepartment` finds
+the room as the room its group lies in. There is no end from a department to its group: the
+registrar writes departments and could otherwise point one at a foreign group. Details and errors:
+[developer/operations.md](developer/operations.md).
 
 ## Dependencies
 
 Requires only `base`. `members:Member` is a part of `base:Person`, and department heads are persons.
-The module knows no other module: links from memberships or fee classes to accounting live in
-customizing modules that require both (see [developer/interfaces.md](developer/interfaces.md)).
+Group memberships need an account (`base:PersonAccount`) on the person: a person without one is
+passed over. The module knows no other module: links from memberships or fee classes to accounting
+live in customizing modules that require both (see [developer/interfaces.md](developer/interfaces.md)).
 
-## Planned for kernel 0.12
+## Planned
 
-Kernel 0.12 takes rights only from rooms. **Planned** (proposals, see decisions 0005 and 0007 to
-0010), not yet on `main`:
-
-- Each department gets a room of its own below the room `members`; a department head's rights apply
-  in the rooms of their departments instead of at the module's room
-  ([decision 0005](decisions/0005-departments-as-rooms.md)).
-- Members are placed into the rooms of their departments by placement rules, so the rooms follow
-  department membership.
-- The module gets code (`ops/`) for the first time: hooks that create and close the room and group
-  of a department, keep the heads and members of those groups in step, and an upgrade step for
-  existing data.
-- The profile `member` is given to a group of all members that the module keeps, and a read-only
-  operation returns a member's own data
-  ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
-- Department heads read members and their persons, no longer memberships or fee classes
-  ([decision 0008](decisions/0008-department-heads-read-members-only.md)).
-- The module gets its own account, which places, removes and grants
-  ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)); department membership
-  becomes mutual ([decision 0010](decisions/0010-department-membership-is-mutual.md)).
-- Personal data: `salutation` and `memberNumber` are the module's personal attributes (names belong
-  to `base:Person`). How they are blanked when a person asks for erasure follows the kernel; a unique
-  member number then needs a replacement value per member.
-- Releases for kernel 0.12 only: after the rebuild no package for kernel 0.11 is made; the state for
-  kernel 0.11 stays at the existing tags.
-
-The upgrade for existing data runs in one go per tenant.
+- Pages per level, icons and colours for the views and types, when the kernel's frame offers them.
+- Personal data: how `salutation` and `memberNumber` are blanked follows the kernel; a unique member
+  number then needs a replacement value per member.
+- No package for kernel 0.11 is made from this state; the state for kernel 0.11 stays at the
+  existing tags.

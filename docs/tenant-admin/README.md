@@ -6,74 +6,100 @@
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/activate
 ```
 
-Activating needs the right to grant rights at the root room. It creates the rooms `members` and
-`members-board` and the module's profiles.
+Activating needs the right to grant rights at the root room. It creates the rooms `members`,
+`members/departments` and `members-board`, the module's profiles and its account `system` with the
+profile `members:keeper`, and runs the module's `upgrade` hook, which creates the group
+`members:members` and, for existing departments, their rooms and groups.
 
 ## Profiles
 
-Give each profile to a group (or an account), except `members:department-head`, which is not to be
-assigned yet. Suggested groups are in the last column.
+Give the profiles marked "person" to groups (or accounts). The module assigns the profiles marked
+"data" itself; do not assign them by hand. Suggested groups are in the last column.
 
-| Profile | Rights | For |
-|---|---|---|
-| `members:registrar` | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
-| `members:reader` | reads members, memberships, fee classes, departments and persons in `members` | e.g. the treasurer |
-| `members:department-head` | nothing yet (see below) | do not assign yet |
-| `members:board` | reads, writes, creates and deletes board documents in `members-board` | the board |
-| `members:member` | reads the fee classes in `members` | a group of members, optional |
+| Profile | Assigned to | Rights | For |
+|---|---|---|---|
+| `members:registrar` | person | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
+| `members:reader` | person | reads members, memberships, fee classes, departments and persons in `members` | e.g. the treasurer |
+| `members:board` | person | reads, writes, creates and deletes board documents in `members-board` | the board |
+| `members:department-head` | data | reads the department, its members and their persons, at the room of the department | assigned by the module to the group of each department |
+| `members:member` | data | reads the fee classes, at the room `members` | assigned by the module to the group `members:members` |
+| `members:keeper` | account | creates and closes rooms and groups, grants, places and removes | the module's account only |
 
-On kernel 0.12 rights carry no conditions; they act at the rooms where a profile is assigned. A
-profile that held only conditional rights before is therefore narrower for now:
+### Department heads
 
-- `members:department-head` grants nothing for now. Reading a department and its members comes
-  with a room per department, which the module will create and give to the department's heads.
-- `members:member` replaces `members:self`. For now it only reads the fee classes. Assign it to a
-  group of members if you want them to see the fee classes; nothing else depends on it yet. A
-  member's own data will come from an operation of the module, not from a right on their person.
+Each department has a room below `members/departments` and a group
+`members:department:<id of the department>` in it, with the profile `members:department-head` at that
+room. The module creates them with the department and keeps the department's heads in the group:
+to make someone a head, the registrar links the person to the department's `heads`; to end it, the
+registrar unlinks them. The group changes in the same order. Deleting the department deletes its
+group and room.
 
-Do not assign `members:department-head` yet, in particular not at the room `members`: once the
-profile grants rights again, it would reach every department and every member there.
+A head reads the department, its members and their persons, not memberships, fee classes, board
+documents or other departments. Do not assign `members:department-head` by hand, in particular not
+at the room `members`: there it would reach every department and every member. The kernel's page
+for profiles does not offer it.
 
-No profile of the module places objects in rooms or removes them; on kernel 0.12 only accounts of
-modules may do that, and the module has no account of its own yet. So nobody can place an existing
-person, for example an account in the root room, into the room `members` for now. Create the
-persons of the association in the room `members`.
+### Members
+
+The group `members:members` in the room `members` holds every person who carries the part
+`members:Member` and has an account; the module keeps it current when a member part or an account
+is added or removed. Its profile `members:member` lets members read the fee classes. Members read
+their own data through the operation `myMembership`
+(`POST $SERVER/v1/modules/members/ops/myMembership`).
+
+### Persons without an account
+
+Only a person with an account can be in a group. Heads and members without one are passed over and
+named in the module's answers (`withoutAccount`); once the person gets an account, the module puts
+it into its groups. To check all groups at once, the registrar calls
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/ops/syncAccounts
+```
+
+which answers `{added, removed, withoutAccount}`.
+
+### Rooms of departments
+
+Only the module links a department's room. A registrar or tenant administrator who tries to link or
+unlink `Department.room`, also when creating a department, gets `placement.end_reserved` (409). A
+department's room keeps the department's name at creation; renaming the department does not rename
+the room, and two rooms may carry the same name.
+
+The kernel places members into the rooms of their departments by the module's placement rule, as
+the module's account, and takes them out again when they leave a department.
 
 Groups, memberships in groups and the assignment of profiles go through the kernel's API; see the
 kernel's [tenant administration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/README.md)
 and [profiles and rights](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/profiles-and-rights.md).
 
-### Moving a tenant to kernel 0.12
+### Moving a tenant to kernel 0.12 and members 0.3.0
 
 The kernel does not carry over assignments of profiles that had a condition. For this module:
 
-- Not carried over: `members:department-head` and `members:self`. Do not assign
-  `members:department-head` yet. `members:member` takes the place of `members:self`; assign it if
-  you want members to see the fee classes.
-- Carried over: `members:registrar`, `members:reader` and `members:board`.
+- Not carried over: `members:department-head` and `members:self`. Nothing to do: the module's
+  upgrade assigns `members:department-head` to the group of every department and `members:member`
+  to the group of all members.
+- Carried over: `members:registrar`, `members:reader` and `members:board`. Check that they are
+  assigned as before.
+- Remove any assignment of `members:department-head` or `members:member` made by hand.
+- Give an account to every head and member who should use the system; the module puts them into
+  their groups.
 
 ## First steps
 
 1. Activate the module.
 2. Create the groups, for example "Membership office" and "Board", and give them the profiles
-   above.
-3. As the registrar: create the fee classes, then the departments with their heads.
+   marked "person" above.
+3. As the registrar: create the fee classes, then the departments with their heads. The module
+   creates each department's room and group.
 4. Create the persons of the association in the room `members`, add the part `members:Member` to
    them (with a member number) and create their memberships. A part is attached to the existing
    object, for example in an order:
    `{"op": "attach", "id": "<person id>", "type": "members:Member", "values": {"memberNumber": "M-001"}}`
    (or `POST /v1/objects/<person id>/types/members:Member`).
-5. Put members into departments by linking `Member.departments`.
+5. Put members into departments by linking `Member.departments`; the module's placement rule puts
+   them into the rooms of their departments.
 
 The board stores its documents in the room `members-board`; the file is attached with an upload
 ticket of the kernel (see the kernel's API documentation on uploads).
-
-## Planned
-
-**Planned** (a proposal, see the decisions 0005 and 0007 to 0010): the module will create and keep a
-room and a group for each department, and a group for all members; an upgrade step does the same
-for existing departments. A department head gets their rights through the department's group, and
-members get the profile `member` through the members' group; members without an account are not in
-that group.
-Department heads then read members and persons, not memberships or fee classes. The registrar keeps
-the departments up to date; the module keeps rooms and groups in step with them.

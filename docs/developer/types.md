@@ -4,10 +4,10 @@ All types live in the namespace `members:`. Source: `i3cm/types/members.ts`.
 
 | Type | Attributes | References (opposite end) |
 |---|---|---|
-| `members:Member` | `memberNumber` (string, unique, indexed), `salutation?` (string, e.g. "Dear Ms Smith") | `departments` → `Department[]` (`members`) |
+| `members:Member` | `memberNumber` (string, unique, indexed), `salutation?` (string, e.g. "Dear Ms Smith") | `departments` → `Department[]` (`members`), mutual |
 | `members:Membership` | `entryDate` (LocalDate, indexed), `exitDate?` (LocalDate, indexed) | `member` → `Member` (`memberships`), `feeClass` → `FeeClass` (`memberships`) |
 | `members:FeeClass` | `name` (string, unique, indexed), `annualFee` (Money), `active` (boolean, indexed) | — |
-| `members:Department` | `name` (string, unique, indexed) | `heads` → `base:Person[]` (`headOfDepartments`) |
+| `members:Department` | `name` (string, unique, indexed) | `heads` → `base:Person[]` (`headOfDepartments`), `room` → `base:Room`, required (`department`, at most one) |
 | `members:BoardDocument` | `title` (string, indexed), `meetingDate?` (LocalDate, indexed), `kind` (`minutes`, `resolution`, `other`; indexed) | — |
 
 ## Member
@@ -19,7 +19,9 @@ part leaves the person in place.
 - `memberNumber` is unique (`@unique`).
 - `salutation` is the salutation for letters.
 - `departments` lists the departments the member belongs to; the opposite end is
-  `Department.members`.
+  `Department.members`. The reference is mutual (`@mutual`): both ends are data, so linking and
+  unlinking need write on the member and on the department, and both get a new version. The
+  placement rule `memberInDepartments` puts the person into the room of each department.
 
 ## Membership
 
@@ -43,6 +45,12 @@ Which revenue account a fee is booked to is not part of this module.
 A department has a unique `name`, any number of `heads` (persons, not necessarily members) and its
 members through `Department.members`. A member may belong to several departments.
 
+`room` is the department's own room below `members/departments`. It is required: the module's hook
+creates the room and links it in the order that creates the department, and the kernel checks the
+end at the end of the order. Only the module's account links or unlinks it; anyone else, the tenant
+administrator included, gets `placement.end_reserved` (409). The opposite end `department` holds at
+most one department per room.
+
 ## Board document
 
 A board document has content (`@hasContent`): the file itself. `title`, `meetingDate` and `kind` (`minutes`, `resolution`, `other`) describe it. Board documents
@@ -54,9 +62,3 @@ live in the room `members-board`.
 |---|---|---|---|
 | `@current` | `members:Membership` | `exitDate.empty() or exitDate >= today()` | memberships that have not ended |
 | `@activeFeeClass` | `members:FeeClass` | `active = true` | fee classes in use for new memberships |
-
-## Planned for kernel 0.12
-
-**Planned:** `Department` gets a required reference `room` to its own room. Department membership
-is intended to become mutual, so that the kernel keeps both ends in step. See
-[../architecture.md](../architecture.md#planned-for-kernel-012).

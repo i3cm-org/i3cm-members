@@ -1,7 +1,10 @@
 # 0011 — Narrower profiles until the rooms exist
 
-- Status: accepted
+- Status: accepted; point 1 superseded by [0005](0005-departments-as-rooms.md) and
+  [0007](0007-own-data-through-an-operation.md)
 - Date: 2026-12-07
+- Note (2026-12-07): with 0.3.0 the interim ends: `department-head` reads its department's members
+  at the department's room, and `member` is assigned by the module. Points 2 and 3 still hold.
 
 ## Context
 

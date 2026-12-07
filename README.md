@@ -53,21 +53,82 @@ objects, versions, rights and the interfaces for people and agents.
 
 The members module of i3cm, namespace `members:`. It manages the members of an association: a
 member is a person with memberships (entry, exit, fee class), may belong to several departments,
-and departments have heads. The board has its own documents in a room of its own. Access rules
-follow the domain: the board reads and writes the board documents; a department head will see the
-members of the departments they lead, and a member their own data, once the rooms per department
-and the module's own data operation are in place.
+and departments have heads. The board has its own documents in a room of its own. Access follows
+the domain: the board reads and writes the board documents, a department head reads the members of
+the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires only `base` and has no code of its own; it is declarative only.
+The module requires kernel 0.12 and only the module `base`. This version (0.3.0) needs a kernel
+0.12 with assignments as objects and placement rules, `assign` on profiles and rights without a
+room in profiles; kernel 0.12 candidates without them refuse the module. This repository holds the
+declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
+
+## Rights through rooms
+
+Rights act at rooms and every room below. The module keeps a room for each department below its
+room `members/departments` and creates it itself; a member lies in the rooms of their departments
+besides the room `members`, and a department head's rights act only at the rooms of their
+departments.
+
+- **Departments with room and heads.** When the registrar creates a department, the module creates
+  its room, a group `members:department:<id of the department>` in it, and assigns that group the
+  profile `members:department-head` at the room. The heads of the department (`heads`) are the
+  members of the group: linking or unlinking a head changes the group in the same order. A head
+  reads the department, its members and their persons, and nothing else: no memberships, no fee
+  classes, no other department. Deleting a department deletes its group and its room.
+- **The members' group.** The module keeps a group `members:members` in the room `members` with
+  the profile `members:member`: every person who carries the part `members:Member` and has an
+  account is in it. A member reads the fee classes; `member` takes the place of the profile `self`
+  of earlier versions.
+- **Own data.** `POST /v1/modules/members/ops/myMembership` answers the caller's own name, member
+  number, salutation, departments and memberships with fee class and annual fee. It reads only the
+  caller's own person and writes nothing; a caller who is no member gets `members.not_a_member`
+  (404).
+- **Persons without an account** cannot be members of a group. The module passes over them and
+  names them in its answer (`withoutAccount`); when the person gets an account, the module puts it
+  into its groups.
+- **Repair.** `POST /v1/modules/members/ops/syncAccounts` rebuilds every group of the module and
+  answers `{added, removed, withoutAccount}`; only the registrar may call it. In the normal case the
+  hooks keep the groups current.
+- Only the module links a department's room; anyone else, administrators included, gets
+  `placement.end_reserved` (409). Nobody assigns `members:department-head` or `members:member` by
+  hand: both are marked `assign: "data"`, and the kernel's generic page for profiles does not offer
+  them.
+
+## Personal data
+
+The module's attributes with personal data are `salutation` and `memberNumber` on `members:Member`;
+names and birth date belong to `base:Person`. `memberNumber` is unique, so when a person's data are
+blanked, each member needs a replacement value of its own. How data are blanked follows the kernel.
+
+## Uploads
+
+The board's documents are uploaded through a pickup ticket of the kernel and attached to the
+document with the rights on it; the module's code does not touch uploads.
+
+## Upgrading from earlier versions
+
+The upgrade runs in one go per tenant, within the kernel's 10-second deadline for module code: it
+creates the members' group with its assignment, and for every department its room, group,
+assignment and the memberships of its heads; then the kernel places the members into the rooms of
+their departments. A second run changes nothing. Then, by hand:
+
+1. Check that `members:registrar`, `members:reader` and `members:board` are assigned as before; the
+   kernel carries their assignments over.
+2. Remove any assignment of `members:department-head` or `members:member` made by hand; the module
+   assigns both itself.
+3. Give an account to every head and member who should use the system, and call `syncAccounts` if
+   accounts were created while the module was not active.
+
+See [setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-012-and-members-030).
 
 ## Documentation
 
 The reference documentation is in [docs/](docs/README.md):
 
 - [Architecture](docs/architecture.md) and [decisions](docs/decisions/README.md)
-- [Types and filters](docs/developer/types.md), [views](docs/developer/views.md),
-  [interfaces](docs/developer/interfaces.md)
-- [Operating the module](docs/operator/README.md): package, installation, upgrades
+- [Types and filters](docs/developer/types.md), [operations, hooks and errors](docs/developer/operations.md),
+  [views](docs/developer/views.md), [interfaces](docs/developer/interfaces.md)
+- [Operating the module](docs/operator/README.md): build, package, installation, upgrades
 - [Setting up a tenant](docs/tenant-admin/README.md): activation, profiles, first steps
 
 ## Layout
@@ -77,6 +138,7 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
 - `i3cm/ui/<namespace>.html` — UI templates
+- `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 
 ## License

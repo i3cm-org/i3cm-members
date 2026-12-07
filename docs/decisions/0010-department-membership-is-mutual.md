@@ -1,7 +1,8 @@
 # 0010 — Department membership is mutual
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
+- Note (2026-12-07): built as decided in 0.3.0.
 
 ## Context
 

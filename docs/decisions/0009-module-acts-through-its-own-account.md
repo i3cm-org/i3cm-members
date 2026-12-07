@@ -1,9 +1,12 @@
 # 0009 — The module acts through its own account
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 - Note (2026-12-07): point 2 is already on `main`; see
   [0011](0011-narrower-profiles-until-rooms-exist.md).
+- Note (2026-12-07): built as decided in 0.3.0: the account `system` with the profile `keeper`.
+  It also grants groups and group memberships, and places and removes objects of every type in
+  `members`, because a person carries types of other modules too.
 
 ## Context
 

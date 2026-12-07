@@ -1,7 +1,7 @@
 # Interfaces
 
-The module has no operations. Other modules and programs use it through its types, its named
-filters and the kernel's API.
+Other modules and programs use the module through its types, its named filters, its operations
+([operations.md](operations.md)) and the kernel's API.
 
 ## Through the API
 
@@ -24,7 +24,9 @@ A module that requires `members` may:
 - reference its types, for example a part on `members:FeeClass` or a reference to
   `members:Membership`;
 - use the named filters `@current` and `@activeFeeClass`;
-- include its profiles, for example `members:reader`, in its own profiles (`includes`).
+- include its profiles, for example `members:reader`, in its own profiles (`includes`);
+- read a member's own data with the data source `members:myMembership` (`call-data`), in the
+  caller's identity.
 
 `members` itself knows no other module. Links to other domains belong in the module that needs
 them. One example is the link from a fee class to a revenue account in accounting: it is a part
@@ -33,6 +35,7 @@ it), and `members` stays unchanged.
 
 ### Stable names
 
-The type names, attribute names, reference ends (`members`, `memberships`, `headOfDepartments`),
-filter names and profile names above are the module's interface: modules that require `members`
+The type names, attribute names, reference ends (`members`, `memberships`, `headOfDepartments`,
+`room`, `department`), filter names, profile names, operation names and the group names
+`members:members` and `members:department:<id>` are the module's interface: modules that require `members`
 depend on them. Until version 1.0 they may still change (see the notice in the README).

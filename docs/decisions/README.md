@@ -10,10 +10,10 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0002](0002-memberships-are-periods.md) | Memberships are periods, not a status of the member | accepted |
 | [0003](0003-department-membership-as-a-reference.md) | Department membership is a direct reference | accepted |
 | [0004](0004-board-as-room-and-group.md) | The board is a room and a group, not a type | accepted |
-| [0005](0005-departments-as-rooms.md) | Each department gets a room of its own (kernel 0.12) | proposed |
+| [0005](0005-departments-as-rooms.md) | Each department gets a room of its own (kernel 0.12) | accepted |
 | [0006](0006-only-the-registrar-writes-departments.md) | Only the registrar writes departments, heads and department membership | accepted |
-| [0007](0007-own-data-through-an-operation.md) | Members read their own data through an operation (kernel 0.12) | proposed |
-| [0008](0008-department-heads-read-members-only.md) | Department heads read members, not memberships or fee classes (kernel 0.12) | proposed |
-| [0009](0009-module-acts-through-its-own-account.md) | The module acts through its own account (kernel 0.12) | proposed |
-| [0010](0010-department-membership-is-mutual.md) | Department membership is mutual (kernel 0.12) | proposed |
-| [0011](0011-narrower-profiles-until-rooms-exist.md) | Narrower profiles until the rooms exist (kernel 0.12) | accepted |
+| [0007](0007-own-data-through-an-operation.md) | Members read their own data through an operation (kernel 0.12) | accepted |
+| [0008](0008-department-heads-read-members-only.md) | Department heads read members, not memberships or fee classes (kernel 0.12) | accepted |
+| [0009](0009-module-acts-through-its-own-account.md) | The module acts through its own account (kernel 0.12) | accepted |
+| [0010](0010-department-membership-is-mutual.md) | Department membership is mutual (kernel 0.12) | accepted |
+| [0011](0011-narrower-profiles-until-rooms-exist.md) | Narrower profiles until the rooms exist (kernel 0.12) | accepted, point 1 superseded by 0005 and 0007 |

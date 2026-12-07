@@ -2,30 +2,54 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12) with the module `base`, which every instance has.
-- No settings, no secrets and no services of its own: the module is declarative and has no code.
+- An i3cm instance (kernel 0.12) with the module `base`. This version needs a kernel 0.12 with
+  assignments as objects (`base:Assignment`), profiles marked with `assign`, rights without a room
+  in profiles assigned at rooms, and placement rules (`placements`); kernel 0.12 candidates
+  without them refuse the module.
+- No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
+  WebAssembly component.
+
+## Building
+
+The code is a Cargo workspace in `ops/` with two crates:
+
+| Crate | Content |
+|---|---|
+| `members-logic` | the operations and hooks in plain Rust, written against a small `Host` trait and tested against a kernel in memory |
+| `members-ops` | the component for the kernel's WIT world `i3cm:module@0.8.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+
+```sh
+cd ops
+cargo test -p members-logic
+cargo build --release --target wasm32-wasip2 -p members-ops
+```
+
+The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs formatting, clippy,
+the tests, the WebAssembly build and the type check against the kernel on every push, from the
+shared workflows of i3cm-org.
+
+`ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
+first line; it is not edited here.
 
 ## Package
-
-The module is delivered as a package built by the kernel's `pack.mjs`. Since it has no code, it
-packs without a WebAssembly component:
 
 ```sh
 KERNEL=<checkout of i3cm-base>
 (cd $KERNEL/tools/typecat && npm ci)        # once
-node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . --version <version> --out dist [--key <signing key>]
+node $KERNEL/tools/typecat/typecat.mjs check $KERNEL/types --module .
+node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
+     --wasm ops/target/wasm32-wasip2/release/members_ops.wasm --version <version> --out dist \
+     [--key <signing key>]
 ```
 
+`<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
+version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.
 `dist/` then holds the package `members-<version>.tar.gz`, its signature (if a key was given) and its
 registry entry. Keys are made with `pack.mjs keygen`; see *Packaging and signing* in the kernel's
 [module documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/modules.md).
-Before packing, check the types against the kernel:
 
-```sh
-node $KERNEL/tools/typecat/typecat.mjs check $KERNEL/types --module .
-```
-
-The repository's CI runs this check on every push.
+On a tag `v<version>` the CI packs the module the same way, and the shared release workflow signs
+it with the organisation's key and publishes it.
 
 ## Installing
 
@@ -44,16 +68,22 @@ Installing makes the module available; a tenant administrator activates it per t
 
 ## Upgrades
 
-The module has no upgrade steps yet: a new version replaces the declarations, and the kernel
-applies them to the tenant's data as its
+A new version replaces the declarations, and the kernel applies them to the tenant's data as its
 [upgrade rules](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/README.md#upgrades)
-describe.
+describe. Then the kernel runs the module's `upgrade` hook once per tenant, as the module's account,
+in the order that brings the version into the tenant:
+
+- From an earlier version to 0.3.0 it creates the group of all members, and for every department its
+  room, group and the assignment of `members:department-head`, and puts heads and members with an
+  account into their groups. The kernel's placement rules then place the members into the rooms of
+  their departments. A second run changes nothing.
+- It runs in one go per tenant, within the kernel's 10-second deadline for module code. If it fails
+  (for example because the deadline is exceeded in a very large tenant), the kernel leaves the
+  module's sync of that tenant undone and retries it; until it has run, the module's operations
+  answer `module.upgrade_pending` (409).
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of profiles that had
-a condition: `members:department-head` and `members:self`. The
-[tenant administration guide](../tenant-admin/README.md#moving-a-tenant-to-kernel-012) says what to
-do.
-
-**Planned:** the module gets an upgrade hook that creates the rooms and groups of existing
-departments and places their members, so that rights keep working after the switch to rights
-through rooms. It runs in one go per tenant.
+a condition: `members:department-head` and `members:self`. With 0.3.0 the module assigns
+`department-head` and `member` itself. The
+[tenant administration guide](../tenant-admin/README.md#moving-a-tenant-to-kernel-012-and-members-030)
+says what is left to do by hand.

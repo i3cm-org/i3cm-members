@@ -10,9 +10,8 @@ German (`i3cm/i18n/{de,en}.ftl`).
 | `feeClasses` ("Fee classes") | all fee classes | name, annual fee, active flag and number of memberships |
 | `board` ("Board documents") | all board documents, grouped by year of the meeting | title, meeting date and kind; the content as a file |
 
-What a view shows is limited by the reader's rights. A department head will see only the
-departments they lead, once each department has a room of its own; for now the profile grants
-nothing.
+What a view shows is limited by the reader's rights. A department head sees only the departments
+they lead and their members, without memberships: the tabs `memberships` are empty for them.
 
 ## UI templates
 
