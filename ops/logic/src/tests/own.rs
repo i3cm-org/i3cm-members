@@ -1,0 +1,100 @@
+use super::*;
+use crate::own::*;
+
+/// A member `a` with two memberships and two departments, and a second member `b`.
+fn club() -> Fake {
+    let mut f = tenant();
+    f.person("a", "Adams", true, true);
+    f.person("b", "Baker", true, true);
+    {
+        let mut w = f.w.borrow_mut();
+        w.put("fc1", "r-members", json!({ FEE_CLASS: { "name": "Adult", "annualFee": { "amount": "120.00", "currency": "EUR" }, "active": true } }));
+        w.put("fc2", "r-members", json!({ FEE_CLASS: { "name": "Youth", "annualFee": { "amount": "40.00", "currency": "EUR" }, "active": true } }));
+        w.put(
+            "m2",
+            "r-members",
+            json!({ MEMBERSHIP: { "entryDate": "2024-01-01" } }),
+        );
+        w.put(
+            "m1",
+            "r-members",
+            json!({ MEMBERSHIP: { "entryDate": "2019-04-01", "exitDate": "2023-12-31" } }),
+        );
+        w.put(
+            "m3",
+            "r-members",
+            json!({ MEMBERSHIP: { "entryDate": "2020-01-01" } }),
+        );
+        w.link("members:Membership.member", "m2", "a");
+        w.link("members:Membership.member", "m1", "a");
+        w.link("members:Membership.member", "m3", "b");
+        w.link("members:Membership.feeClass", "m2", "fc1");
+        w.link("members:Membership.feeClass", "m1", "fc2");
+        w.link("members:Membership.feeClass", "m3", "fc1");
+        w.put(
+            "d1",
+            "r-members",
+            json!({ DEPARTMENT: { "name": "Sailing" } }),
+        );
+        w.put(
+            "d2",
+            "r-members",
+            json!({ DEPARTMENT: { "name": "Rowing" } }),
+        );
+        w.link("members:Member.departments", "a", "d1");
+        w.link("members:Member.departments", "a", "d2");
+        w.link("members:Member.departments", "b", "d1");
+    }
+    f.me = "a".into();
+    f
+}
+
+#[test]
+fn my_membership_answers_own_data() {
+    let f = club();
+    let out = my_membership(&f, &json!({})).unwrap();
+    assert_eq!(out["lastName"], "Adams");
+    assert_eq!(out["firstName"], "Alex");
+    assert_eq!(out["memberNumber"], "M-a");
+    assert_eq!(out["salutation"], "Dear Adams");
+    assert_eq!(out["departments"], json!(["Rowing", "Sailing"]));
+    assert_eq!(
+        out["memberships"],
+        json!([
+            { "entryDate": "2019-04-01", "exitDate": "2023-12-31", "feeClass": "Youth", "annualFee": { "amount": "40.00", "currency": "EUR" } },
+            { "entryDate": "2024-01-01", "exitDate": null, "feeClass": "Adult", "annualFee": { "amount": "120.00", "currency": "EUR" } },
+        ])
+    );
+    assert!(
+        !out.to_string().contains("Baker"),
+        "nothing of another member"
+    );
+}
+
+#[test]
+fn my_membership_refuses_a_person_who_is_no_member() {
+    let mut f = club();
+    f.person("x", "Xu", false, true);
+    f.me = "x".into();
+    let e = my_membership(&f, &Value::Null).unwrap_err();
+    assert_eq!(error_id(&e), "members.not_a_member");
+    f.me = "unknown".into();
+    let e = my_membership(&f, &json!({})).unwrap_err();
+    assert_eq!(error_id(&e), "members.not_a_member");
+}
+
+#[test]
+fn my_membership_takes_no_id() {
+    let f = club();
+    let e = my_membership(&f, &json!({ "id": "b" })).unwrap_err();
+    assert_eq!(error_id(&e), "members.no_parameters");
+}
+
+#[test]
+fn my_membership_writes_nothing() {
+    let mut f = club();
+    my_membership(&f, &json!({})).unwrap();
+    f.me = "x".into();
+    let _ = my_membership(&f, &json!({}));
+    assert_eq!(f.order_count(), 0);
+}

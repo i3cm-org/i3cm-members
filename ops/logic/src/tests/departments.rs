@@ -1,0 +1,240 @@
+use super::*;
+use crate::departments::*;
+
+/// A tenant with heads: `h1` and `h2` with an account, `h3` without.
+fn with_heads() -> Fake {
+    let f = tenant();
+    f.person("h1", "Adams", true, true);
+    f.person("h2", "Baker", false, true);
+    f.person("h3", "Clark", true, false);
+    f
+}
+
+// --- departmentRoom
+
+#[test]
+fn department_room_builds_room_group_and_assignment() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    let out = department_room(&f, &hook("d1", "create")).unwrap();
+
+    let room = f.refs("d1", "room");
+    assert_eq!(room.len(), 1, "the end room is linked");
+    let room = &room[0];
+    assert_eq!(
+        f.attr(room, ROOM, "name"),
+        "Rowing",
+        "the room carries the name alone"
+    );
+    assert_eq!(f.refs(room, "parent"), vec!["r-deps".to_string()]);
+
+    let group = f.group("members:department:d1").expect("group by its name");
+    assert_eq!(
+        f.rooms_of(&group),
+        vec![room.clone()],
+        "the group lies in the room"
+    );
+    assert_eq!(
+        f.assignments(&group),
+        vec![("p-head".to_string(), room.clone(), json!(false))]
+    );
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
+    assert_eq!(out["added"], json!(["h1"]));
+}
+
+#[test]
+fn department_room_links_room_in_the_same_order() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    assert_eq!(f.order_count(), 1, "one order call");
+    let ops = ops_of(&f.last_order());
+    let create = ops
+        .iter()
+        .position(|o| o["op"] == "create" && o["types"].get(ROOM).is_some())
+        .expect("room created");
+    let link = ops
+        .iter()
+        .position(|o| o["reference"] == "members:Department.room")
+        .expect("end linked");
+    assert!(create < link);
+    assert_eq!(ops[link]["to"], ops[create]["ref"]);
+}
+
+#[test]
+fn department_room_second_run_writes_nothing() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1", "h2"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let n = f.order_count();
+    let out = department_room(&f, &hook("d1", "create")).unwrap();
+    assert_eq!(f.order_count(), n);
+    assert_eq!(out["added"], json!([]));
+    assert_eq!(out["removed"], json!([]));
+}
+
+#[test]
+fn hooks_refuse_calls_without_an_event() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    for r in [
+        department_room(&f, &json!({ "id": "d1" })),
+        sync_heads(&f, &json!({ "id": "d1" })),
+        close_department(&f, &json!({ "id": "d1" })),
+    ] {
+        assert_eq!(error_id(&r.unwrap_err()), "members.hook_only");
+    }
+    assert_eq!(f.order_count(), 0);
+}
+
+// --- syncHeads
+
+#[test]
+fn sync_heads_adds_and_removes() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+
+    f.link("members:Department.heads", "d1", "h2");
+    let out = sync_heads(&f, &hook("d1", "link")).unwrap();
+    assert_eq!(out["added"], json!(["h2"]));
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1", "h2"]);
+
+    f.unlink("members:Department.heads", "d1", "h1");
+    let out = sync_heads(&f, &hook("d1", "unlink")).unwrap();
+    assert_eq!(out["removed"], json!(["h1"]));
+    assert_eq!(f.group_members("members:department:d1"), vec!["h2"]);
+}
+
+#[test]
+fn sync_heads_ends_duplicate_memberships() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    // a second membership of the same head, e.g. from a repeated repair by hand
+    let g = f.group("members:department:d1").unwrap();
+    let room = f.rooms_of(&g)[0].clone();
+    f.w.borrow_mut()
+        .apply(&json!([
+            { "op": "create", "ref": "m", "room": room, "types": { GROUP_MEMBERSHIP: {} } },
+            { "op": "link", "reference": "base:GroupMembership.group", "from": "m", "to": g },
+            { "op": "link", "reference": "base:GroupMembership.member", "from": "m", "to": "h1" },
+        ]))
+        .unwrap();
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1", "h1"]);
+    let out = sync_heads(&f, &hook("d1", "link")).unwrap();
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
+    assert_eq!(out["removed"], json!([]), "the head stays a member");
+}
+
+#[test]
+fn sync_heads_counts_a_head_linked_twice_once() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1", "h1"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
+}
+
+#[test]
+fn sync_heads_passes_over_heads_without_account() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1", "h3"]);
+    let out = department_room(&f, &hook("d1", "create")).unwrap();
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
+    assert_eq!(out["withoutAccount"], json!(["h3"]));
+}
+
+#[test]
+fn sync_heads_before_department_room_gives_the_same_state() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    sync_heads(&f, &hook("d1", "link")).unwrap();
+    let n = f.order_count();
+    department_room(&f, &hook("d1", "create")).unwrap();
+    assert_eq!(
+        f.order_count(),
+        n,
+        "departmentRoom finds everything in place"
+    );
+    assert_eq!(f.refs("d1", "room").len(), 1);
+    assert_eq!(
+        f.count(ROOM),
+        6,
+        "root, park, three module rooms and one department room"
+    );
+    assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
+}
+
+// --- closeDepartment
+
+#[test]
+fn close_department_finds_the_room_over_the_group() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1", "h2"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let room = f.refs("d1", "room")[0].clone();
+    let group = f.group("members:department:d1").unwrap();
+
+    f.remove("d1");
+    let out = close_department(&f, &hook("d1", "delete")).unwrap();
+    assert_eq!(out["closed"], true);
+    assert_eq!(out["room"], json!(room));
+    assert!(f.group("members:department:d1").is_none());
+    assert!(!f.has(&room, ROOM), "the room is deleted");
+    assert!(!f.has(&group, GROUP));
+    assert_eq!(f.count(ASSIGNMENT), 0, "the assignment ends with the group");
+    assert_eq!(
+        f.count(GROUP_MEMBERSHIP),
+        0,
+        "memberships end with the group"
+    );
+    assert!(f.has("h1", PERSON) && f.has("h2", PERSON), "persons stay");
+}
+
+#[test]
+fn close_department_with_the_same_room_name_as_another() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &["h1"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    f.department("d2", "Rowing club", &["h2"]);
+    department_room(&f, &hook("d2", "create")).unwrap();
+    // d2 is renamed; the room keeps its name. A new department takes the old name.
+    f.w.borrow_mut()
+        .objs
+        .get_mut("d2")
+        .unwrap()
+        .types
+        .insert(DEPARTMENT.into(), json!({ "name": "Sailing" }));
+    f.department("d3", "Rowing club", &[]);
+    department_room(&f, &hook("d3", "create")).unwrap();
+    let r2 = f.refs("d2", "room")[0].clone();
+    let r3 = f.refs("d3", "room")[0].clone();
+    assert_eq!(f.attr(&r2, ROOM, "name"), f.attr(&r3, ROOM, "name"));
+
+    f.remove("d3");
+    close_department(&f, &hook("d3", "delete")).unwrap();
+    assert!(f.has(&r2, ROOM), "the other room with the same name stays");
+    assert!(!f.has(&r3, ROOM));
+    assert!(f.group("members:department:d2").is_some());
+    assert!(f.group("members:department:d1").is_some());
+}
+
+#[test]
+fn close_department_without_group_does_nothing() {
+    let f = with_heads();
+    let out = close_department(&f, &hook("d9", "delete")).unwrap();
+    assert_eq!(out["closed"], false);
+    assert_eq!(f.order_count(), 0);
+}
+
+#[test]
+fn close_department_keeps_a_room_outside_the_departments() {
+    let f = with_heads();
+    // a group of the same name in the room members, e.g. made by hand
+    f.w.borrow_mut()
+        .apply(&json!([{ "op": "create", "ref": "g", "room": "r-members", "types": { GROUP: { "name": "members:department:d9" } } }]))
+        .unwrap();
+    close_department(&f, &hook("d9", "delete")).unwrap();
+    assert!(f.group("members:department:d9").is_none());
+    assert!(f.has("r-members", ROOM));
+}

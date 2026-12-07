@@ -1,5 +1,5 @@
-import { ns, requires, indexed, unique, hasContent, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
-import { Person } from "@i3cm/base";
+import { ns, requires, indexed, unique, mutual, hasContent, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
+import { Person, Room } from "@i3cm/base";
 
 /**
  * A member of the association. Attached to the person object itself: a person who joins gets this
@@ -10,7 +10,8 @@ export class Member {
   @unique @indexed memberNumber!: string;
   /** Salutation for letters, e.g. "Dear Ms Smith". */
   salutation?: string;
-  departments!: Ref<Department, "members">[];
+  /** Mutual: joining or leaving a department changes the department as well. */
+  @mutual departments!: Ref<Department, "members">[];
 }
 
 /**
@@ -34,11 +35,15 @@ export class FeeClass {
   @indexed active!: boolean;
 }
 
-/** A department with its heads. A member may belong to several departments. */
+/**
+ * A department with its heads. A member may belong to several departments. Each department has a
+ * room of its own; only the module's account links it, in the order that creates the department.
+ */
 @ns("members")
 export class Department {
   @unique @indexed name!: string;
   heads!: Ref<Person, "headOfDepartments">[];
+  room!: Ref<Room, "department", "0..1">;
 }
 
 /** A document of the board: minutes, resolutions and the like. Lives in the board room. */

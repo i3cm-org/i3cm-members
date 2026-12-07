@@ -1,28 +1,65 @@
-import type { ProfileDef, FilterDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PlacementDef } from "@i3cm/lib";
 
-export const module = { name: "members", requires: ["base"] };
-/** `members` holds members, memberships, fee classes and departments; `members-board` the board's documents. */
-export const rooms: string[] = ["members", "members-board"];
+export const module = { name: "members", requires: ["base"], version: "0.3.0" };
+/**
+ * `members` holds members, memberships, fee classes and departments; below `members/departments`
+ * each department gets a room of its own; `members-board` holds the board's documents.
+ */
+export const rooms: string[] = ["members", "members/departments", "members-board"];
 export const profiles: ProfileDef[] = [
   /** Maintains members, memberships, fee classes and departments. Persons of the association live in
    *  the members room; the registrar does not delete persons, only their member part. */
-  { name: "registrar", rights: [
+  { name: "registrar", assign: "person", rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
     { sign: "+", art: ["read", "write", "create"], types: ["base:Person"], room: "members" },
     /** Persons outside the members room, e.g. accounts in root, can be linked as department heads. */
     { sign: "+", art: ["read"], types: ["base:Person"], room: "root" } ] },
   /** Reads members, memberships and fee classes, e.g. for a treasurer. */
-  { name: "reader", rights: [
+  { name: "reader", assign: "person", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },
-  /** A department head reads their departments and the members in them. That comes with a room
-   *  per department; until then this profile grants nothing. */
-  { name: "department-head", rights: [] },
   /** The board reads and writes the board documents. Give it to the tenant's group "Board". */
-  { name: "board", rights: [
+  { name: "board", assign: "person", rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:BoardDocument"], room: "members-board" } ] },
-  /** A member reads the fee classes. A member's own data come from an operation of the module. */
-  { name: "member", rights: [
-    { sign: "+", art: ["read"], types: ["members:FeeClass"], room: "members" } ] },
+  /**
+   * A department head reads their department and the members in it, with their persons. The module
+   * assigns this profile to the group of each department at the department's room; its rights have
+   * no room of their own and act only there.
+   */
+  { name: "department-head", assign: "data", rights: [
+    { sign: "+", art: ["read"], types: ["members:Department", "members:Member", "base:Person"] } ] },
+  /**
+   * A member reads the fee classes. The module assigns this profile to its group of all members
+   * at the room `members`. A member's own data come from the operation `myMembership`.
+   */
+  { name: "member", assign: "data", rights: [
+    { sign: "+", art: ["read"], types: ["members:FeeClass"] } ] },
+  /**
+   * Only for the module's account: creates and closes the room and group of each department, keeps
+   * the heads and members in their groups, and places objects by the placement rules. It holds
+   * every right of `department-head` and `member`, so it may assign them.
+   */
+  { name: "keeper", assign: "account", rights: [
+    { sign: "+", art: ["read"], types: ["members:Department", "members:Member", "members:Membership", "members:FeeClass", "base:Person"], room: "members" },
+    { sign: "+", art: ["write"], types: ["members:Department"], room: "members" },
+    { sign: "+", art: ["read"], types: ["base:Room", "base:Group", "base:GroupMembership", "base:Assignment", "base:PersonAccount"], room: "members" },
+    /* heads may be persons outside the room members; an account is read where the person lives */
+    { sign: "+", art: ["read"], types: ["base:Person", "base:PersonAccount"], room: "root" },
+    { sign: "+", art: ["create", "delete"], types: ["base:Room"], room: "members" },
+    { sign: "+", art: ["grant"], types: ["base:Assignment", "base:Group", "base:GroupMembership"], room: "members" },
+    /* a person carries types of other modules too; a right on * places all of them */
+    { sign: "+", art: ["place", "remove"], types: ["*"], room: "members" } ] },
+];
+/** The module's own account: keeps rooms, groups and assignments of departments and members. */
+export const carriers: CarrierDef[] = [ { name: "system", profiles: ["keeper"] } ];
+/**
+ * A department lies in its own room; a member lies in the room of each of its departments, and in
+ * the room `members` when it belongs to none.
+ */
+export const placements: PlacementDef[] = [
+  { name: "departmentInRoom", type: "members:Department", on: "room",
+    action: "place", target: "room" },
+  { name: "memberInDepartments", type: "members:Member", on: "departments",
+    action: "place", target: "departments.room", fallback: "@members" },
 ];
 export const filters: Record<string, FilterDef> = {
   /** Memberships that have not ended. */
@@ -30,3 +67,25 @@ export const filters: Record<string, FilterDef> = {
   /** Fee classes in use for new memberships. */
   activeFeeClass: { type: "members:FeeClass", where: "active = true" },
 };
+export const operations: OperationDef[] = [
+  { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
+  { name: "syncHeads", impersonates: ["system"], hookOnly: true },
+  { name: "closeDepartment", impersonates: ["system"], hookOnly: true },
+  { name: "syncMembers", impersonates: ["system"], hookOnly: true },
+  { name: "syncAccount", impersonates: ["system"], hookOnly: true },
+  { name: "syncAccounts", impersonates: ["system"] },
+  { name: "myMembership", impersonates: ["system"], dataSource: true },
+  { name: "upgrade", hookOnly: true },
+];
+export const hooks: HookDef[] = [
+  { type: "members:Department", on: "create", phase: "after", op: "departmentRoom" },
+  { type: "members:Department", on: "link", end: "heads", phase: "after", op: "syncHeads" },
+  { type: "members:Department", on: "unlink", end: "heads", phase: "after", op: "syncHeads" },
+  { type: "members:Department", on: "delete", phase: "after", op: "closeDepartment" },
+  { type: "members:Member", on: "create", phase: "after", op: "syncMembers" },
+  { type: "members:Member", on: "delete", phase: "after", op: "syncMembers" },
+  { type: "base:PersonAccount", on: "create", phase: "after", op: "syncAccount" },
+  { type: "base:PersonAccount", on: "delete", phase: "after", op: "syncAccount" },
+  { on: "activate", op: "upgrade" },
+  { on: "upgrade", op: "upgrade" },
+];
