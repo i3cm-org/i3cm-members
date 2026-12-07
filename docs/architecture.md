@@ -76,7 +76,8 @@ Profiles carry no conditions.
   ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
 - `keeper` is the only profile that places, removes or grants
   ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)). It reads the module's
-  types, persons and accounts (also in the root room, where heads may live), writes departments
+  types, persons and accounts (also in the root room, where heads may live), the profile objects
+  `base:Profile` in the root room (it finds the profiles it assigns by name), writes departments
   (for the end `room`), creates and deletes rooms, grants groups, group memberships and
   assignments, and places and removes objects of every type in `members` (a person carries types of
   other modules too). It holds every right of `department-head` and `member` itself, so it may
@@ -91,21 +92,23 @@ only what differs, so a second run writes nothing and their order in one order d
 |---|---|---|
 | `departmentRoom` | after a department is created | creates the room and links it in the same order, the group and its assignment, and puts the heads in |
 | `syncHeads` | after a head is linked or unlinked | the department's group holds exactly its heads with an account |
-| `closeDepartment` | after a department is deleted | deletes the group (its memberships and assignment end with it), then the room |
+| `closeDepartment` | after a department is deleted (filter `@anyDepartment` on leave, with `old`) | deletes the group (its memberships and assignment end with it), then the room |
 | `syncMembers` | after `members:Member` is created, attached, detached or deleted | the person is in `members:members` exactly when it is a member with an account |
 | `syncAccount` | after `base:PersonAccount` is created or deleted | the same for this person, and the groups of the departments it heads |
 | `syncAccounts` | called by the registrar | rebuilds every group; a repair tool |
 | `myMembership` | called by a member | the caller's own data, read only |
 | `upgrade` | on activation and on every new version | builds all of the above for the existing data, in one go |
 
-Members of a group whom the module's account cannot read keep their membership; the hooks name
-those group memberships as `unreadable`. The hooks for one person (`syncMembers`, `syncAccount`) read only that
+Persons the module's account cannot read are not added to a group, and existing memberships whose
+member it cannot read are kept; the hooks name both under `unreadable` (person ids and
+group-membership ids). A head it cannot read at all is not shown at the end `heads` and is neither
+added nor named. The hooks for one person (`syncMembers`, `syncAccount`) read only that
 person's own group memberships; `syncAccounts` and `upgrade` read every member, department, head
 and group membership once, which bounds them by the kernel's deadline of 10 s for one order.
 
 Groups are found by a fixed name (`members:department:<id>`, `members:members`); group names are
 unique in a tenant. After a department is deleted its end `room` is gone, so `closeDepartment` finds
-the room as the room its group lies in. There is no end from a department to its group: the
+the room as the room its group lies in, else through the end `room` in `old`. There is no end from a department to its group: the
 registrar writes departments and could otherwise point one at a foreign group. Details and errors:
 [developer/operations.md](developer/operations.md).
 

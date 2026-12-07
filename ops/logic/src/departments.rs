@@ -26,13 +26,16 @@ pub fn sync_heads(host: &dyn Host, params: &Value) -> Result<Value, String> {
     Ok(plan.run(sys.as_ref())?.to_json())
 }
 
-/// Hook `after` on `delete` of a department, as the carrier: finds the group by the department's
-/// id in its name and the room as the room the group lies in; deletes the group (its memberships
-/// and its assignment end with it), then the room. Without a group it takes the room from the
-/// deleted department's references in `old`, if the kernel passes them; otherwise it reports
-/// that it found no room. Only a room directly below `members/departments` is deleted.
+/// Filter hook on `leave` of `@anyDepartment`, which a department leaves only when it is deleted;
+/// runs after the delete, as the carrier. Finds the group by the department's id in its name and
+/// the room as the room the group lies in; deletes the group (its memberships and its assignment
+/// end with it), then the room. Without a group it takes the room from the deleted department's
+/// end `room` in `old`. Only a room directly below `members/departments` is deleted.
 pub fn close_department(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "closeDepartment")?;
+    if params.get("deleted").and_then(Value::as_bool) != Some(true) {
+        return Ok(json!({ "closed": false, "group": null, "room": null }));
+    }
     let sys = host.system()?;
     let mut ops = vec![];
     let group = find_group(sys.as_ref(), &department_group(id))?;

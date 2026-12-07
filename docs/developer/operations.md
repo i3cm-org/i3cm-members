@@ -23,9 +23,18 @@ order is refused.
 | group memberships | — | the room of their group | the group's end `memberships` |
 
 A person is a member of a group only with an account (`base:PersonAccount` on the person). The
-hooks pass over persons without one and name them in their answer as `withoutAccount`. A member
-of a group whom the module's account cannot read (a head in a room it does not reach, for example)
-keeps their membership; the answer names that group membership under `unreadable`.
+hooks pass over persons without one and name them in their answer as `withoutAccount`.
+
+`unreadable` in an answer holds two kinds of ids:
+
+- **person ids** of heads or members the hook was given but the module's account cannot read; they
+  are not added to a group;
+- **group-membership ids** of existing memberships whose member the module's account cannot read
+  (a head in a room it does not reach, for example); such a membership is kept, not ended.
+
+A head the module's account cannot read at all does not appear at the end `heads` it reads (the
+kernel shows only readable targets), so a head not yet in the group is then neither added nor
+named; `syncAccounts` adds them once the account can read them.
 
 ## Hooks on departments
 
@@ -38,12 +47,14 @@ keeps their membership; the answer names that group membership under `unreadable
   exactly the heads with an account, each once; other memberships of the group end. It creates
   room, group and assignment as well when they are missing, so it may run before or after
   `departmentRoom` in the same order.
-- **`closeDepartment`**, after a department is deleted: finds the group by the department's id in
-  its name, deletes it (its memberships and its assignment end with it), and deletes the room the
-  group lies in if that room lies directly below `members/departments`. It runs after the delete,
-  because before it the department still lies in its room. Without a group it takes the room from
-  the deleted department's references in `old` if the kernel passes them; otherwise it answers
-  `closed: false` with `room: null`, and the room is left for the tenant administrator.
+- **`closeDepartment`**, a filter hook on leaving `@anyDepartment` (every department; one leaves it
+  only when it is deleted). It runs after the delete, because before it the department still lies
+  in its room, and gets the deleted department as `old`. It finds the group by the department's id
+  in its name, deletes it (its memberships and its assignment end with it), and deletes the room
+  the group lies in if that room lies directly below `members/departments`. Without a group it
+  takes the room from the end `room` in `old`. `old` shows what the deleting identity could read;
+  the registrar reads the rooms in `members` for this reason. A leave without a delete changes
+  nothing.
 
 ## Hooks on members and accounts
 
@@ -58,8 +69,8 @@ keeps their membership; the answer names that group membership under `unreadable
   person the module's account cannot read, or one that is neither member nor head, is passed over
   without an error. Like `syncMembers`, it reads only the person's own group memberships.
 
-Hook answers are `{added, removed, withoutAccount, unreadable}`: person ids, and ids of group
-memberships under `unreadable`. The exception is
+Hook answers are `{added, removed, withoutAccount, unreadable}` with person ids, and under
+`unreadable` the ids described above. The exception is
 `closeDepartment`, which answers `{closed, group, room}` with the ids of what it deleted.
 
 ## `syncAccounts`
@@ -71,7 +82,7 @@ was not active; in the normal case the hooks keep the groups current.
 
 Only a caller who may create departments in the room `members` may call it, that is the registrar.
 Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable": [...]}`
-(person ids; group memberships under `unreadable`).
+(person ids; `unreadable` as described above).
 
 | Error | Status | When |
 |---|---|---|

@@ -1,6 +1,31 @@
 use super::*;
 use crate::departments::*;
 
+/// Delete a department as a user's order does, then run the filter hook on leaving with the
+/// state before the delete as `old`, as the registrar reads it.
+fn delete_department(f: &Fake, id: &str) -> Result<Value, String> {
+    let old = f.get(id).unwrap_or(Value::Null);
+    if !old.is_null() {
+        f.remove(id);
+    }
+    close_department(
+        f,
+        &json!({ "phase": "after", "on": "leave", "filter": "@anyDepartment", "type": DEPARTMENT,
+                 "id": id, "deleted": true, "old": old }),
+    )
+}
+
+#[test]
+fn close_department_ignores_a_leave_without_delete() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let n = f.order_count();
+    let out = close_department(&f, &hook("d1", "leave")).unwrap();
+    assert_eq!(out["closed"], false);
+    assert_eq!(f.order_count(), n);
+}
+
 /// A tenant with heads: `h1` and `h2` with an account, `h3` without.
 fn with_heads() -> Fake {
     let f = tenant();
@@ -80,7 +105,7 @@ fn hooks_refuse_calls_without_an_event() {
     for r in [
         department_room(&f, &json!({ "id": "d1" })),
         sync_heads(&f, &json!({ "id": "d1" })),
-        close_department(&f, &json!({ "id": "d1" })),
+        close_department(&f, &json!({ "id": "d1", "deleted": true })),
     ] {
         assert_eq!(error_id(&r.unwrap_err()), "members.hook_only");
     }
@@ -175,8 +200,7 @@ fn close_department_finds_the_room_over_the_group() {
     let room = f.refs("d1", "room")[0].clone();
     let group = f.group("members:department:d1").unwrap();
 
-    f.remove("d1");
-    let out = close_department(&f, &hook("d1", "delete")).unwrap();
+    let out = delete_department(&f, "d1").unwrap();
     assert_eq!(out["closed"], true);
     assert_eq!(out["room"], json!(room));
     assert!(f.group("members:department:d1").is_none());
@@ -211,8 +235,7 @@ fn close_department_with_the_same_room_name_as_another() {
     let r3 = f.refs("d3", "room")[0].clone();
     assert_eq!(f.attr(&r2, ROOM, "name"), f.attr(&r3, ROOM, "name"));
 
-    f.remove("d3");
-    close_department(&f, &hook("d3", "delete")).unwrap();
+    delete_department(&f, "d3").unwrap();
     assert!(f.has(&r2, ROOM), "the other room with the same name stays");
     assert!(!f.has(&r3, ROOM));
     assert!(f.group("members:department:d2").is_some());
@@ -222,7 +245,7 @@ fn close_department_with_the_same_room_name_as_another() {
 #[test]
 fn close_department_without_group_does_nothing() {
     let f = with_heads();
-    let out = close_department(&f, &hook("d9", "delete")).unwrap();
+    let out = delete_department(&f, "d9").unwrap();
     assert_eq!(out["closed"], false);
     assert_eq!(f.order_count(), 0);
 }
@@ -234,7 +257,7 @@ fn close_department_keeps_a_room_outside_the_departments() {
     f.w.borrow_mut()
         .apply(&json!([{ "op": "create", "ref": "g", "room": "r-members", "types": { GROUP: { "name": "members:department:d9" } } }]))
         .unwrap();
-    close_department(&f, &hook("d9", "delete")).unwrap();
+    delete_department(&f, "d9").unwrap();
     assert!(f.group("members:department:d9").is_none());
     assert!(f.has("r-members", ROOM));
 }
@@ -265,10 +288,7 @@ fn close_department_without_group_takes_the_room_from_old() {
     let room = f.refs("d1", "room")[0].clone();
     let g = f.group("members:department:d1").unwrap();
     f.remove(&g);
-    f.remove("d1");
-    let mut params = hook("d1", "delete");
-    params["old"] = json!({ "references": { "room": [room] } });
-    let out = close_department(&f, &params).unwrap();
+    let out = delete_department(&f, "d1").unwrap();
     assert_eq!(out["closed"], true);
     assert_eq!(out["group"], Value::Null);
     assert!(!f.has(&room, ROOM));

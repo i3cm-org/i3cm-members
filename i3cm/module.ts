@@ -13,7 +13,9 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
     { sign: "+", art: ["read", "write", "create"], types: ["base:Person"], room: "members" },
     /** Persons outside the members room, e.g. accounts in root, can be linked as department heads. */
-    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" } ] },
+    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" },
+    /** Reads the rooms of departments, so that a deleted department still names its room. */
+    { sign: "+", art: ["read"], types: ["base:Room"], room: "members" } ] },
   /** Reads members, memberships and fee classes, e.g. for a treasurer. */
   { name: "reader", assign: "person", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },
@@ -54,8 +56,9 @@ export const profiles: ProfileDef[] = [
 /** The module's own account: keeps rooms, groups and assignments of departments and members. */
 export const carriers: CarrierDef[] = [ { name: "system", profiles: ["keeper"] } ];
 /**
- * A department lies in its own room; a member lies in the room of each of its departments, and in
- * the room `members` when it belongs to none.
+ * A department lies in its own room; a member lies in the room of each of its departments. The
+ * room `members` is only the fallback: a member who leaves their last department and would lie in
+ * no room is put there.
  */
 export const placements: PlacementDef[] = [
   { name: "departmentInRoom", type: "members:Department", on: "room",
@@ -68,6 +71,8 @@ export const filters: Record<string, FilterDef> = {
   current: { type: "members:Membership", where: "exitDate.empty() or exitDate >= today()" },
   /** Fee classes in use for new memberships. */
   activeFeeClass: { type: "members:FeeClass", where: "active = true" },
+  /** Every department: deleting one leaves the filter, which a hook sees with the old state. */
+  anyDepartment: { type: "members:Department", where: "name.exists()" },
 };
 export const operations: OperationDef[] = [
   { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
@@ -83,7 +88,7 @@ export const hooks: HookDef[] = [
   { type: "members:Department", on: "create", phase: "after", op: "departmentRoom" },
   { type: "members:Department", on: "link", end: "heads", phase: "after", op: "syncHeads" },
   { type: "members:Department", on: "unlink", end: "heads", phase: "after", op: "syncHeads" },
-  { type: "members:Department", on: "delete", phase: "after", op: "closeDepartment" },
+  { filter: "@anyDepartment", on: "leave", op: "closeDepartment" },
   { type: "members:Member", on: "create", phase: "after", op: "syncMembers" },
   { type: "members:Member", on: "delete", phase: "after", op: "syncMembers" },
   { type: "base:PersonAccount", on: "create", phase: "after", op: "syncAccount" },
