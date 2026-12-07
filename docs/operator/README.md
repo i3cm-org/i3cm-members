@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.11) with the module `base`, which every instance has.
+- An i3cm instance (kernel 0.12) with the module `base`, which every instance has.
 - No settings, no secrets and no services of its own: the module is declarative and has no code.
 
 ## Package
@@ -44,11 +44,16 @@ Installing makes the module available; a tenant administrator activates it per t
 
 ## Upgrades
 
-On kernel 0.11 the module has no upgrade steps: a new version replaces the declarations, and the
-kernel applies them to the tenant's data as its
+The module has no upgrade steps yet: a new version replaces the declarations, and the kernel
+applies them to the tenant's data as its
 [upgrade rules](https://github.com/i3cm-org/i3cm-base/blob/main/docs/operator/README.md#upgrades)
 describe.
 
-**Planned** with kernel 0.12: the module gets an upgrade hook that creates the rooms and groups of
-existing departments and places their members, so that rights keep working after the switch to
-rights through rooms. Open question: whether it runs at once or in repeatable steps.
+When a tenant moves to kernel 0.12, the kernel does not carry over assignments of profiles that had
+a condition: `members:department-head` and `members:self`. The
+[tenant administration guide](../tenant-admin/README.md#moving-a-tenant-to-kernel-012) says what to
+do.
+
+**Planned:** the module gets an upgrade hook that creates the rooms and groups of existing
+departments and places their members, so that rights keep working after the switch to rights
+through rooms. Open question: whether it runs at once or in repeatable steps.

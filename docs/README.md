@@ -5,8 +5,8 @@ memberships over time, fee classes, departments with their heads, and the board'
 declarative only: types, views, profiles and texts, no code of its own.
 
 This documentation describes the state of `main`, built against kernel 0.12: profiles without
-conditions, and no placing or removing by user profiles. `main` is ahead of the last release v0.1.0.
-The further changes for kernel 0.12 are marked **Planned**; they are proposals until the
+conditions, and no placing or removing by user profiles. `main` is ahead of the last release
+v0.1.0. The further changes for kernel 0.12 are marked **Planned**; they are proposals until the
 module's version for kernel 0.12 is released, and points not yet settled are marked as open
 questions.
 
