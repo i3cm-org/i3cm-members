@@ -2,6 +2,8 @@
 
 - Status: proposed
 - Date: 2026-12-05
+- Note (2026-12-07): point 2 is already on `main`; see
+  [0011](0011-narrower-profiles-until-rooms-exist.md).
 
 ## Context
 

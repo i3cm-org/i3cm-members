@@ -42,10 +42,18 @@ members:BoardDocument (with content), in the room members-board
 ## Rights
 
 Rights come from the module's profiles; a tenant administrator gives them to groups or accounts.
-On kernel 0.11 the profiles `department-head` and `self` narrow their rights with conditions on the
-data, for example a department head reads the members of the departments they lead
-(`departments.heads = %me`); `registrar`, `reader` and `board` have none. See
-[tenant-admin/README.md](tenant-admin/README.md) for the profiles.
+On kernel 0.12 rights carry no conditions; a profile acts at the rooms where it is assigned
+([decision 0011](decisions/0011-narrower-profiles-until-rooms-exist.md)):
+
+- The profile `department-head` grants nothing yet.
+- The profile `member` replaces `self` and reads only the fee classes
+  ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
+- No profile places objects in rooms or removes them; on kernel 0.12 only accounts of modules may
+  do that ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)). The module has
+  no account of its own yet, so persons of the association are created in the room `members`.
+
+What `department-head` and `member` reached through conditions on kernel 0.11 comes back with the
+rooms below. See [tenant-admin/README.md](tenant-admin/README.md) for the profiles.
 
 ## Dependencies
 
@@ -55,31 +63,29 @@ customizing modules that require both (see [developer/interfaces.md](developer/i
 
 ## Planned for kernel 0.12
 
-Kernel 0.12 takes rights only from rooms: conditions in profiles and negative rights go away. The
-module will be rebuilt on it. **Planned** (proposals, see decisions 0005 and 0007 to 0010), not yet
-on `main`:
+Kernel 0.12 takes rights only from rooms. **Planned** (proposals, see decisions 0005 and 0007 to
+0010), not yet on `main`:
 
 - Each department gets a room of its own below the room `members`; a department head's rights apply
-  in the rooms of their departments instead of through a condition ([decision 0005](decisions/0005-departments-as-rooms.md)).
+  in the rooms of their departments instead of at the module's room
+  ([decision 0005](decisions/0005-departments-as-rooms.md)).
 - Members are placed into the rooms of their departments by placement rules, so the rooms follow
   department membership.
 - The module gets code (`ops/`) for the first time: hooks that create and close the room and group
   of a department, keep the heads and members of those groups in step, and an upgrade step for
   existing data.
-- The profile `self` and its conditions are replaced by a profile `member`, given to a group of all
-  members that the module keeps, and a read-only operation that returns a member's own data
+- The profile `member` is given to a group of all members that the module keeps, and a read-only
+  operation returns a member's own data
   ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
 - Department heads read members and their persons, no longer memberships or fee classes
   ([decision 0008](decisions/0008-department-heads-read-members-only.md)).
-- Placing, removing and granting move to the module's own account
+- The module gets its own account, which places, removes and grants
   ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)); department membership
   becomes mutual ([decision 0010](decisions/0010-department-membership-is-mutual.md)).
-- The file transfer for board documents changes with the kernel's new upload procedure.
 - Personal data: `salutation` and `memberNumber` are the module's personal attributes (names belong
   to `base:Person`). How they are blanked when a person asks for erasure follows the kernel; a unique
   member number then needs a replacement value per member.
 - Releases for kernel 0.12 only: after the rebuild no package for kernel 0.11 is made; the state for
   kernel 0.11 stays at the existing tags.
 
-Open questions: how far the upgrade for existing data goes (all at once or in repeatable steps) is
-not settled yet.
+The upgrade for existing data runs in one go per tenant.

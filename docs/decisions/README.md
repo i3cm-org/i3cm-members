@@ -16,3 +16,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0008](0008-department-heads-read-members-only.md) | Department heads read members, not memberships or fee classes (kernel 0.12) | proposed |
 | [0009](0009-module-acts-through-its-own-account.md) | The module acts through its own account (kernel 0.12) | proposed |
 | [0010](0010-department-membership-is-mutual.md) | Department membership is mutual (kernel 0.12) | proposed |
+| [0011](0011-narrower-profiles-until-rooms-exist.md) | Narrower profiles until the rooms exist (kernel 0.12) | accepted |
