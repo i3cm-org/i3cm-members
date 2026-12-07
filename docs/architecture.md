@@ -82,7 +82,6 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals, see decisions 
 - The module gets its own account, which places, removes and grants
   ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)); department membership
   becomes mutual ([decision 0010](decisions/0010-department-membership-is-mutual.md)).
-- The file transfer for board documents changes with the kernel's new upload procedure.
 - Personal data: `salutation` and `memberNumber` are the module's personal attributes (names belong
   to `base:Person`). How they are blanked when a person asks for erasure follows the kernel; a unique
   member number then needs a replacement value per member.

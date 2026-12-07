@@ -31,7 +31,7 @@ profile that held only conditional rights before is therefore narrower for now:
   group of members if you want them to see the fee classes; nothing else depends on it yet. A
   member's own data will come from an operation of the module, not from a right on their person.
 
-Do not assign `members:department-head` yet, and not at the room `members` by hand: once the
+Do not assign `members:department-head` yet, in particular not at the room `members`: once the
 profile grants rights again, it would reach every department and every member there.
 
 No profile of the module places objects in rooms or removes them; on kernel 0.12 only accounts of
@@ -65,8 +65,8 @@ The kernel does not carry over assignments of profiles that had a condition. For
    (or `POST /v1/objects/<person id>/types/members:Member`).
 5. Put members into departments by linking `Member.departments`.
 
-The board stores its documents in the room `members-board`; the file is uploaded first and then
-assigned to the new document (see the kernel's API documentation on uploads).
+The board stores its documents in the room `members-board`; the file is attached with an upload
+ticket of the kernel (see the kernel's API documentation on uploads).
 
 ## Planned
 
