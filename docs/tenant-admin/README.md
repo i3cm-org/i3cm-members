@@ -15,15 +15,26 @@ Give each profile to a group (or an account). Suggested groups are in the last c
 
 | Profile | Rights | For |
 |---|---|---|
-| `members:registrar` | reads, writes, creates, deletes, places and removes members, memberships, fee classes and departments in `members`; reads, writes, creates, places and removes persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
+| `members:registrar` | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
 | `members:reader` | reads members, memberships, fee classes, departments and persons in `members` | e.g. the treasurer |
-| `members:department-head` | in `members`: reads the departments the account heads (`heads = %me`), the members and persons of those departments (`departments.heads = %me`), their memberships (`member.departments.heads = %me`), and all fee classes | department heads |
-| `members:board` | reads, writes, creates, deletes, places and removes board documents in `members-board` | the board |
-| `members:self` | reads the account's own person and member part (`_id = %me`), its own memberships (`member = %me`) and all fee classes | every member with an account |
+| `members:department-head` | reads the departments in `members`; nothing else yet (see below) | department heads |
+| `members:board` | reads, writes, creates and deletes board documents in `members-board` | the board |
+| `members:member` | reads the fee classes in `members` | every member with an account |
 
-Only `members:registrar` writes department heads and department memberships. The rights of
-department heads depend on them, so this profile belongs to the membership office and not to
-department heads: a department head who could write them could extend their own rights.
+On kernel 0.12 rights carry no conditions; they act at the rooms where a profile is assigned. A
+profile that held only conditional rights before is therefore narrower for now:
+
+- `members:department-head` no longer reaches the members of a department. That comes with a room
+  per department, which the module will create and give to the department's heads.
+- `members:member` replaces `members:self`. A member's own data will come from an operation of the
+  module, not from a right on their person.
+
+Assignments of `members:department-head` and `members:self` are not carried over when a tenant moves
+to kernel 0.12. Do not assign `members:department-head` at the room `members` by hand to make up for
+it: it would then reach every department, and later every member there.
+
+No profile of the module places objects in rooms or removes them; only the module's own account may
+do that on kernel 0.12.
 
 Groups, memberships in groups and the assignment of profiles go through the kernel's API; see the
 kernel's [tenant administration](https://github.com/i3cm-org/i3cm-base/blob/main/docs/tenant-admin/README.md)
@@ -32,8 +43,8 @@ and [profiles and rights](https://github.com/i3cm-org/i3cm-base/blob/main/docs/t
 ## First steps
 
 1. Activate the module.
-2. Create the groups, for example "Membership office", "Board" and "Department heads", and give them
-   the profiles above.
+2. Create the groups, for example "Membership office" and "Board", and give them the profiles
+   above.
 3. As the registrar: create the fee classes, then the departments with their heads.
 4. Add the part `members:Member` to the persons of the association (with a member number) and create
    their memberships. A part is attached to the existing object, for example in an order:
