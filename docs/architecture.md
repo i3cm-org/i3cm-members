@@ -88,5 +88,4 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals, see decisions 
 - Releases for kernel 0.12 only: after the rebuild no package for kernel 0.11 is made; the state for
   kernel 0.11 stays at the existing tags.
 
-Open questions: how far the upgrade for existing data goes (all at once or in repeatable steps) is
-not settled yet.
+The upgrade for existing data runs in one go per tenant.

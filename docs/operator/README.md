@@ -56,4 +56,4 @@ do.
 
 **Planned:** the module gets an upgrade hook that creates the rooms and groups of existing
 departments and places their members, so that rights keep working after the switch to rights
-through rooms. Open question: whether it runs at once or in repeatable steps.
+through rooms. It runs in one go per tenant.
