@@ -41,9 +41,12 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      [--key <signing key>]
 ```
 
-The package holds the browser code of the pages (`ui/members/`), and the icons (`i3cm/ui/icons/`, served as `ui/icons/`) once the kernel knows icons. Kernel 0.12.0 does
-not: its type check refuses `icons` and `@iconWeight`, and its packer does not take the icon files
-into the package.
+The package holds the browser code of the pages (`ui/members/`) and the icons (`i3cm/ui/icons/`,
+served as `ui/icons/`). Pages, icons on views, icon weights on types and the colour start need a
+kernel later than 0.12.0: kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check
+refuses `icons` and `@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package.
+This state is therefore checked and packed only against a kernel that has them. The server of such a
+kernel lists the pages (`GET /v1/ui/pages`); its frame opens only a module's page `main`.
 
 `<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
 version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.
