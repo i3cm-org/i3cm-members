@@ -22,7 +22,7 @@ Give the profiles marked "person" to groups (or accounts). The module assigns th
 
 | Profile | Assigned to | Rights | For |
 |---|---|---|---|
-| `members:registrar` | person | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads; reads the rooms in `members`, so that a deleted department still names its room | membership office |
+| `members:registrar` | person | reads, writes, creates and deletes members, memberships, fee classes and departments in `members`; reads, writes and creates persons there, but does not delete persons (only their member part); reads persons in the root room, so that accounts there can become department heads | membership office |
 | `members:reader` | person | reads members, memberships, fee classes, departments and persons in `members` | e.g. the treasurer |
 | `members:board` | person | reads, writes, creates and deletes board documents in `members-board` | the board |
 | `members:department-head` | data | reads the department, its members and their persons, at the room of the department | assigned by the module to the group of each department |

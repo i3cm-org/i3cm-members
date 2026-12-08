@@ -62,4 +62,4 @@ live in the room `members-board`.
 |---|---|---|---|
 | `@current` | `members:Membership` | `exitDate.empty() or exitDate >= today()` | memberships that have not ended |
 | `@activeFeeClass` | `members:FeeClass` | `active = true` | fee classes in use for new memberships |
-| `@anyDepartment` | `members:Department` | `name.exists()` | every department; a department leaves it only when deleted, which runs the hook `closeDepartment` |
+| `@anyDepartment` | `members:Department` | `name.exists()` | internal to the hook `closeDepartment`: every department matches, so deleting one leaves the filter and runs the hook; not meant for views or queries |

@@ -13,9 +13,7 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
     { sign: "+", art: ["read", "write", "create"], types: ["base:Person"], room: "members" },
     /** Persons outside the members room, e.g. accounts in root, can be linked as department heads. */
-    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" },
-    /** Reads the rooms of departments, so that a deleted department still names its room. */
-    { sign: "+", art: ["read"], types: ["base:Room"], room: "members" } ] },
+    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" } ] },
   /** Reads members, memberships and fee classes, e.g. for a treasurer. */
   { name: "reader", assign: "person", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department", "base:Person"], room: "members" } ] },

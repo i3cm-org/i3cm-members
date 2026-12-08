@@ -52,8 +52,10 @@ named; `syncAccounts` adds them once the account can read them.
   in its room, and gets the deleted department as `old`. It finds the group by the department's id
   in its name, deletes it (its memberships and its assignment end with it), and deletes the room
   the group lies in if that room lies directly below `members/departments`. Without a group it
-  takes the room from the end `room` in `old`. `old` shows what the deleting identity could read;
-  the registrar reads the rooms in `members` for this reason. A leave without a delete changes
+  takes the room from the end `room` in `old`; but `old` shows only what the deleting identity
+  could read, and no user profile of the module reads rooms. So deleting a department whose group
+  is missing usually leaves its room behind: the hook then answers `closed: false` with
+  `room: null`, and the tenant administrator deletes the room. A leave without a delete changes
   nothing.
 
 ## Hooks on members and accounts

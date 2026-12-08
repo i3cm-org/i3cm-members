@@ -2,7 +2,7 @@ use super::*;
 use crate::departments::*;
 
 /// Delete a department as a user's order does, then run the filter hook on leaving with the
-/// state before the delete as `old`, as the registrar reads it.
+/// state before the delete as `old` (here with the room; the registrar would not see it).
 fn delete_department(f: &Fake, id: &str) -> Result<Value, String> {
     let old = f.get(id).unwrap_or(Value::Null);
     if !old.is_null() {
@@ -332,4 +332,29 @@ fn group_members_passes_on_errors_other_than_not_found() {
     let g = f.group("members:department:d1").unwrap();
     let e = crate::structure::group_members(&Failing(&f), &g).unwrap_err();
     assert_eq!(error_id(&e), "module.timeout");
+}
+
+#[test]
+fn close_department_without_group_and_room_in_old_reports_it() {
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let room = f.refs("d1", "room")[0].clone();
+    let g = f.group("members:department:d1").unwrap();
+    f.remove(&g);
+    f.remove("d1");
+    let n = f.order_count();
+    let out = close_department(
+        &f,
+        &json!({ "phase": "after", "on": "leave", "filter": "@anyDepartment", "type": DEPARTMENT,
+                 "id": "d1", "deleted": true, "old": { "references": {} } }),
+    )
+    .unwrap();
+    assert_eq!(out["closed"], false);
+    assert_eq!(out["room"], Value::Null);
+    assert!(
+        f.has(&room, ROOM),
+        "the room is left for the tenant administrator"
+    );
+    assert_eq!(f.order_count(), n);
 }
