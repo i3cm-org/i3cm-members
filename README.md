@@ -92,8 +92,8 @@ the rooms of their departments.
   hooks keep the groups current.
 - Only the module links a department's room; anyone else, administrators included, gets
   `placement.end_reserved` (409). Nobody assigns `members:department-head` or `members:member` by
-  hand: both are marked `assign: "data"`, and the kernel's generic page for profiles does not offer
-  them.
+  hand: both are marked `assign: "data"`, and the generic page for profiles the kernel plans is not to
+  offer them.
 
 ## Pages, icons and colour
 
@@ -105,17 +105,21 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The kernel adds its generic pages per module (`profiles`, `module`); `profiles` offers only the
-profiles assigned to persons: `registrar`, `reader` and `board`. The frame of kernel 0.12.0 opens
-only a module's page `main`; it lists `setup`, which becomes reachable once the frame opens named
-pages.
+The server lists the pages a caller may see (`GET /v1/ui/pages`). The frame of kernel 0.12.0 does
+not read that list yet and opens only a module's page `main`; `setup` becomes reachable once it
+opens named pages.
+
+The kernel plans generic pages per module (`profiles`, `module`); they are not in the kernel yet.
+Its page for profiles is to offer only the profiles assigned to persons: `registrar`, `reader` and
+`board`.
 
 Each view names an icon per type it shows (`icons`), also for `base:Person`; the files are in
 `i3cm/ui/icons/`, drawn in `currentColor` only, so they follow the colour scheme. A type carries
 only its icon weight: 50 for the module's own types, 10 for `members:Member`, which stands behind the
 icon of the person. The module's first colour on the scheme's circle is 3 (`color.start`). Icons,
-icon weights and the colour start are declarations that the type check of kernel 0.12.0 does not
-know yet: it refuses them, so this state is packed only against a kernel that has them.
+icon weights and the colour start are declarations kernel 0.12.0 does not know yet: its type check
+refuses `icons` and `@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package.
+This state is therefore checked and packed only against a kernel that knows them.
 
 ## Personal data
 

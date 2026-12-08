@@ -27,6 +27,13 @@ interface Summary {
   displayName: string;
 }
 
+/** Runs `f` over `items` with at most `limit` requests at a time; results in the order of `items`. */
+async function inBatches<T, R>(items: T[], f: (item: T) => Promise<R>, limit = 8): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += limit) out.push(...(await Promise.all(items.slice(i, i + limit).map(f))));
+  return out;
+}
+
 /** The text of an error answer, with its hint where the server gives one. */
 function errorText(e: unknown): string {
   const err = e as { description?: string | null; hint?: string | null; message?: string };
@@ -120,8 +127,8 @@ class Setup extends I3cmElement {
     try {
       const classes = await fetchAll<Summary>(this.api, "/v1/types/members%3AFeeClass/objects");
       const departments = await fetchAll<Summary>(this.api, "/v1/types/members%3ADepartment/objects");
-      const heads = await Promise.all(departments.items.map((d) =>
-        fetchAll<Summary>(this.api, `/v1/objects/${encodeURIComponent(d.id)}/ends/heads`)));
+      const heads = await inBatches(departments.items, (d) =>
+        fetchAll<Summary>(this.api, `/v1/objects/${encodeURIComponent(d.id)}/ends/heads`));
       const truncated = classes.truncated || departments.truncated || heads.some((h) => h.truncated);
       this.replaceChildren(
         el("h2", {}, this.t("members-setup-fee-classes")),

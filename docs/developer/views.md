@@ -36,8 +36,8 @@ Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
 | `setup` | `moduleadmin` | profile `registrar` | `<members-setup>` | the lists of `members:FeeClass` and `members:Department`, and the end `heads` of each department |
 
 Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
-changed with the rights of the caller. The frame of kernel 0.12.0 opens only the page `main`; it
-lists `setup` already.
+changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`); the frame of
+kernel 0.12.0 does not read that list yet and opens only `main`.
 
 ## Icons
 
@@ -61,4 +61,5 @@ outside the file, and as colour only `currentColor` and `none`.
 `color = { start: 3 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
 tenant's scheme. Templates and icons carry no fixed colour values.
 
-Icons, icon weights and the colour start are declarations kernel 0.12.0 does not know yet.
+Icons, icon weights and the colour start are declarations kernel 0.12.0 does not know yet: its type
+check refuses `icons` and `@iconWeight`, and its packer does not take the icon files into the package.

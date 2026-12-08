@@ -34,5 +34,5 @@ several types (a person who is a member).
 ## Consequences
 
 - Members with an account find their data on the module's main page.
-- The page `setup` is listed but reachable only once the frame opens named pages.
+- The server lists the page `setup`; it is reachable only once the frame opens named pages.
 - Icons, icon weights and the colour start need a kernel that knows them.

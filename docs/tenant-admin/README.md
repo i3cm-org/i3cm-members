@@ -40,8 +40,8 @@ group and room.
 
 A head reads the department, its members and their persons, not memberships, fee classes, board
 documents or other departments. Do not assign `members:department-head` by hand, in particular not
-at the room `members`: there it would reach every department and every member. The kernel's page
-for profiles does not offer it.
+at the room `members`: there it would reach every department and every member. The generic page
+for profiles the kernel plans is not to offer it.
 
 ### Members
 
@@ -92,7 +92,8 @@ The kernel does not carry over assignments of profiles that had a condition. For
 
 ## Pages
 
-Beside the views, the frame lists the module's pages for whoever may see them:
+Beside the views, the module declares two pages; the server lists each to whoever may see it
+(`GET /v1/ui/pages`):
 
 - **My membership** (`main`, work): for holders of `members:member`, that is every member with an
   account. It shows the member's own data.
@@ -100,9 +101,9 @@ Beside the views, the frame lists the module's pages for whoever may see them:
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-The kernel's generic page for profiles offers `members:registrar`, `members:reader` and
-`members:board`. With kernel 0.12.0 the frame opens only the page `main` of a module; `setup` is
-listed but not yet opened.
+With kernel 0.12.0 the frame does not read that list yet and opens only the page `main` of a
+module; `setup` is not reachable there yet. The generic page for profiles the kernel plans, not in
+the kernel yet, is to offer `members:registrar`, `members:reader` and `members:board`.
 
 ## First steps
 
