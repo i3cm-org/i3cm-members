@@ -109,8 +109,8 @@ and group membership once, which bounds them by the kernel's deadline of 10 s fo
 Groups are found by a fixed name (`members:department:<id>`, `members:members`); group names are
 unique in a tenant. After a department is deleted its end `room` is gone, so `closeDepartment` finds
 the room as the room its group lies in. If the group is missing, the room is usually left behind
-(no user profile reads rooms, so `old` rarely names it) and the hook reports it for the tenant
-administrator. There is no end from a department to its group: the
+(no user profile reads rooms, so `old` rarely names it); the hook answers `closed: false`,
+`room: null`, and the tenant administrator has to find and delete the room. There is no end from a department to its group: the
 registrar writes departments and could otherwise point one at a foreign group. Details and errors:
 [developer/operations.md](developer/operations.md).
 
