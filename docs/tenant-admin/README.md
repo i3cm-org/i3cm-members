@@ -92,8 +92,8 @@ The kernel does not carry over assignments of profiles that had a condition. For
 
 ## Pages
 
-Beside the views, the module declares two pages; the server lists each to whoever may see it
-(`GET /v1/ui/pages`):
+Beside the views, the module declares two pages. They need a kernel later than 0.12.0, whose server
+lists each to whoever may see it (`GET /v1/ui/pages`):
 
 - **My membership** (`main`, work): for holders of `members:member`, that is every member with an
   account. It shows the member's own data.
@@ -101,9 +101,9 @@ Beside the views, the module declares two pages; the server lists each to whoeve
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-With kernel 0.12.0 the frame does not read that list yet and opens only the page `main` of a
-module; `setup` is not reachable there yet. The generic page for profiles the kernel plans, not in
-the kernel yet, is to offer `members:registrar`, `members:reader` and `members:board`.
+The frame of that kernel does not read the list yet and opens only the page `main` of a module;
+`setup` is not reachable there yet. The generic page for profiles the kernel plans, not in the
+kernel yet, is to offer `members:registrar`, `members:reader` and `members:board`.
 
 ## First steps
 
