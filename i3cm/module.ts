@@ -1,6 +1,11 @@
-import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PlacementDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PlacementDef, PageDef } from "@i3cm/lib";
 
 export const module = { name: "members", requires: ["base"], version: "0.3.0" };
+/**
+ * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
+ * on from there and starts again at 0 after its last number.
+ */
+export const color = { start: 3 };
 /**
  * `members` holds members, memberships, fee classes and departments; below `members/departments`
  * each department gets a room of its own; `members-board` holds the board's documents.
@@ -93,4 +98,16 @@ export const hooks: HookDef[] = [
   { type: "base:PersonAccount", on: "delete", phase: "after", op: "syncAccount" },
   { on: "activate", op: "upgrade" },
   { on: "upgrade", op: "upgrade" },
+];
+/**
+ * Pages beside the tree of views. `main` (work) shows a member their own data through
+ * `myMembership`; `setup` (module administration) shows the fee classes and the departments with
+ * their heads for the registrar. Both only read; writing happens in the views, and the server checks
+ * every request either page makes.
+ */
+export const pages: PageDef[] = [
+  { name: "main", level: "work", title: "My membership", titleKey: "members-page-main",
+    requires: { profiles: ["member"] } },
+  { name: "setup", level: "moduleadmin", title: "Fee classes and departments", titleKey: "members-page-setup",
+    requires: { profiles: ["registrar"] } },
 ];

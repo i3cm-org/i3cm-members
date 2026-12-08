@@ -4,11 +4,13 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, version, required modules, rooms, profiles, carrier, placement rules, named filters, operations, hooks |
+| Manifest | `i3cm/module.ts` | name, version, colour start, required modules, rooms, profiles, carrier, placement rules, named filters, operations, hooks, pages |
 | Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
-| Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board` |
+| Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
-| UI templates | `i3cm/ui/members.html` | snippets for a member and a board document |
+| UI templates | `i3cm/ui/members.html` | snippets for a member and a board document; the templates of the pages `main` and `setup` |
+| Browser code | `i3cm/ui/members.ts` | the components of the pages; they only read |
+| Icons | `i3cm/ui/icons/` | SVG files for the views and types |
 | Code | `ops/` | operations and hooks as a WebAssembly component (Rust): `logic/` holds the logic and its tests, `component/` the binding to the kernel |
 
 ## Data model
@@ -123,7 +125,9 @@ live in customizing modules that require both (see [developer/interfaces.md](dev
 
 ## Planned
 
-- Pages per level, icons and colours for the views and types, when the kernel's frame offers them.
+- Icons, icon weights and the colour start: the kernel's support for them, and a field for the icon of
+  a view's node. Signal classes for states follow once the colour scheme names them.
+- The page `setup` becomes reachable once the frame opens pages other than `main`.
 - Personal data: how `salutation` and `memberNumber` are blanked follows the kernel; a unique member
   number then needs a replacement value per member.
 - No package for kernel 0.11 is made from this state; the state for kernel 0.11 stays at the

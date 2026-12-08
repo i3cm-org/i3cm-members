@@ -1,11 +1,12 @@
-import { ns, requires, indexed, unique, mutual, hasContent, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
+import { ns, requires, indexed, unique, mutual, hasContent, iconWeight, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
 import { Person, Room } from "@i3cm/base";
 
 /**
  * A member of the association. Attached to the person object itself: a person who joins gets this
- * part, there is no second object for the same person.
+ * part, there is no second object for the same person. Its icon weighs less than a standalone
+ * type's, so it stands behind the icon a view gives the person.
  */
-@ns("members") @requires(Person)
+@ns("members") @requires(Person) @iconWeight(10)
 export class Member {
   @unique @indexed memberNumber!: string;
   /** Salutation for letters, e.g. "Dear Ms Smith". */
@@ -19,7 +20,7 @@ export class Member {
  * years (rejoining, change of fee class at the turn of a year). A membership is active in a year when
  * its period overlaps that year.
  */
-@ns("members")
+@ns("members") @iconWeight(50)
 export class Membership {
   member!: Ref<Member, "memberships">;
   @indexed entryDate!: LocalDate;
@@ -28,7 +29,7 @@ export class Membership {
 }
 
 /** A fee class with its annual fee. */
-@ns("members")
+@ns("members") @iconWeight(50)
 export class FeeClass {
   @unique @indexed name!: string;
   annualFee!: Money;
@@ -39,7 +40,7 @@ export class FeeClass {
  * A department with its heads. A member may belong to several departments. Each department has a
  * room of its own; only the module's account links it, in the order that creates the department.
  */
-@ns("members")
+@ns("members") @iconWeight(50)
 export class Department {
   @unique @indexed name!: string;
   heads!: Ref<Person, "headOfDepartments">[];
@@ -47,7 +48,7 @@ export class Department {
 }
 
 /** A document of the board: minutes, resolutions and the like. Lives in the board room. */
-@ns("members") @hasContent()
+@ns("members") @hasContent() @iconWeight(50)
 export class BoardDocument {
   @indexed title!: string;
   @indexed meetingDate?: LocalDate;

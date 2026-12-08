@@ -95,6 +95,28 @@ the rooms of their departments.
   hand: both are marked `assign: "data"`, and the kernel's generic page for profiles does not offer
   them.
 
+## Pages, icons and colour
+
+The views stay the place to work with the data. Beside them the module declares two pages, each
+for one level of the kernel's frame; both only read, and the server checks every request they make:
+
+| Page | Level | Shown to | Content |
+|---|---|---|---|
+| `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
+| `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
+
+The kernel adds its generic pages per module (`profiles`, `module`); `profiles` offers only the
+profiles assigned to persons: `registrar`, `reader` and `board`. The frame of kernel 0.12.0 opens
+only a module's page `main`; it lists `setup`, which becomes reachable once the frame opens named
+pages.
+
+Each view names an icon per type it shows (`icons`), also for `base:Person`; the files are in
+`i3cm/ui/icons/`, drawn in `currentColor` only, so they follow the colour scheme. A type carries
+only its icon weight: 50 for the module's own types, 10 for `members:Member`, which stands behind the
+icon of the person. The module's first colour on the scheme's circle is 3 (`color.start`). Icons,
+icon weights and the colour start are declarations that the type check of kernel 0.12.0 does not
+know yet: it refuses them, so this state is packed only against a kernel that has them.
+
 ## Personal data
 
 The module's attributes with personal data are `salutation` and `memberNumber` on `members:Member`;
@@ -138,7 +160,9 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/types/` — types
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
-- `i3cm/ui/<namespace>.html` — UI templates
+- `i3cm/ui/<namespace>.html` — UI templates and the templates of the pages
+- `i3cm/ui/<namespace>.ts` — browser code of the pages
+- `i3cm/ui/icons/` — icons of the views and types (SVG)
 - `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 

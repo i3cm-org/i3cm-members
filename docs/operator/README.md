@@ -41,6 +41,10 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      [--key <signing key>]
 ```
 
+The package holds the browser code of the pages (`ui/members/`) and the icons
+(`i3cm/ui/icons/`, served as `ui/icons/`). A packer that does not know icons yet leaves them out;
+the views then show no icons.
+
 `<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
 version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.
 `dist/` then holds the package `members-<version>.tar.gz`, its signature (if a key was given) and its

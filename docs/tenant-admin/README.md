@@ -90,6 +90,20 @@ The kernel does not carry over assignments of profiles that had a condition. For
 - Give an account to every head and member who should use the system; the module puts them into
   their groups.
 
+## Pages
+
+Beside the views, the frame lists the module's pages for whoever may see them:
+
+- **My membership** (`main`, work): for holders of `members:member`, that is every member with an
+  account. It shows the member's own data.
+- **Fee classes and departments** (`setup`, module administration): for holders of
+  `members:registrar`. It lists the fee classes and the departments with their heads; changes are
+  made in the views.
+
+The kernel's generic page for profiles offers `members:registrar`, `members:reader` and
+`members:board`. With kernel 0.12.0 the frame opens only the page `main` of a module; `setup` is
+listed but not yet opened.
+
 ## First steps
 
 1. Activate the module.

@@ -19,10 +19,46 @@ they lead and their members, without memberships: the tabs `memberships` are emp
 |---|---|
 | `departments` / `members:Member` | the member number |
 | `board` / `members:BoardDocument` | kind and meeting date |
+| page `main` | the component `<members-my-membership>` |
+| page `setup` | the component `<members-setup>` |
 
-The module has no buttons and no browser code.
+The module has no buttons.
 
-## Planned
+## Pages
 
-**Planned:** pages per level (person, account, data) as the kernel's frame offers them, and icons and colours for
-the views and types.
+Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
+`<template data-page="members" data-name="…">` in `i3cm/ui/members.html`, its title the text
+`members-page-<name>`. The browser code is `i3cm/ui/members.ts`.
+
+| Page | Level | `requires` | Component | Reads |
+|---|---|---|---|---|
+| `main` | `work` | profile `member` | `<members-my-membership>` | `POST /v1/modules/members/ops/myMembership`; a caller without the member part gets a note instead of `members.not_a_member` |
+| `setup` | `moduleadmin` | profile `registrar` | `<members-setup>` | the lists of `members:FeeClass` and `members:Department`, and the end `heads` of each department |
+
+Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
+changed with the rights of the caller. The frame of kernel 0.12.0 opens only the page `main`; it
+lists `setup` already.
+
+## Icons
+
+Each view names an icon per type it shows; an object with several types shows the icons side by
+side, ordered by the types' icon weight ([types.md](types.md#icon-weights)). The files are in
+`i3cm/ui/icons/`.
+
+| View | `icons` |
+|---|---|
+| `departments` | `members:Department` `department.svg`, `members:Member` `member.svg`, `base:Person` `person.svg` |
+| `memberships` | `members:Membership` `membership.svg`, `members:Member` `member.svg`, `members:FeeClass` `fee-class.svg`, `base:Person` `person.svg` |
+| `feeClasses` | `members:FeeClass` `fee-class.svg` |
+| `board` | `members:BoardDocument` `board-document.svg` |
+
+The node of each view has an icon of its own, `view-<view>.svg`; the kernel has no field to name it
+yet. The files use only the elements and attributes the kernel allows for icons, no references
+outside the file, and as colour only `currentColor` and `none`.
+
+## Colour
+
+`color = { start: 3 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
+tenant's scheme. Templates and icons carry no fixed colour values.
+
+Icons, icon weights and the colour start are declarations kernel 0.12.0 does not know yet.

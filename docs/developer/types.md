@@ -56,6 +56,17 @@ most one department per room.
 A board document has content (`@hasContent`): the file itself. `title`, `meetingDate` and `kind` (`minutes`, `resolution`, `other`) describe it. Board documents
 live in the room `members-board`.
 
+## Icon weights
+
+A type carries no icon of its own; the views name the icons ([views.md](views.md#icons)). A type
+carries its icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
+types are ordered, the heaviest first:
+
+| Type | Weight | Why |
+|---|---|---|
+| `members:Membership`, `members:FeeClass`, `members:Department`, `members:BoardDocument` | 50 | standalone objects |
+| `members:Member` | 10 | a part of the person: its icon stands behind the person's |
+
 ## Named filters
 
 | Filter | Type | Condition | Meaning |

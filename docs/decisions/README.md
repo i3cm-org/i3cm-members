@@ -17,3 +17,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0009](0009-module-acts-through-its-own-account.md) | The module acts through its own account (kernel 0.12) | accepted |
 | [0010](0010-department-membership-is-mutual.md) | Department membership is mutual (kernel 0.12) | accepted |
 | [0011](0011-narrower-profiles-until-rooms-exist.md) | Narrower profiles until the rooms exist (kernel 0.12) | accepted, point 1 superseded by 0005 and 0007 |
+| [0012](0012-pages-read-and-views-name-icons.md) | Pages only read; views name the icons, types carry the weight | accepted |
