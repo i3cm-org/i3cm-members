@@ -1,0 +1,10 @@
+[package]
+name = "members-logic"
+description = "Rooms, groups and assignments of the members module, free of host bindings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"

@@ -1,9 +1,16 @@
 # 0007 — Members read their own data through an operation
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 - Note (2026-12-07): the profile `member` is already on `main`; see
   [0011](0011-narrower-profiles-until-rooms-exist.md).
+- Note (2026-12-07): built as decided in 0.3.0. The group is `members:members`, kept by the hooks
+  `syncMembers` and `syncAccount`; the operation is `myMembership`, a data source without
+  parameters. Its answer (name, member number, salutation, department names, memberships with fee
+  class and annual fee) settles the open question below
+  ([operations](../developer/operations.md#mymembership)).
+- Note (2026-12-16): the operation now reads as the second account `lookup`, which grants nothing;
+  see [0014](0014-own-data-through-an-account-that-grants-nothing.md).
 
 ## Context
 

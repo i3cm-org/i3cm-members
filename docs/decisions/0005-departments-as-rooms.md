@@ -1,7 +1,10 @@
 # 0005 — Each department gets a room of its own
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
+- Note (2026-12-07): built as decided in 0.3.0. The rooms lie below a room `members/departments`
+  inside `members`; the hooks are `departmentRoom`, `syncHeads` and `closeDepartment`
+  ([operations](../developer/operations.md)).
 
 ## Context
 
