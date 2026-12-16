@@ -22,9 +22,9 @@ and a hook's operation cannot be `humanOnly`.
    no profile meant for people unless a tenant administrator assigned it by hand; then the kernel
    makes no assignment, membership or token in its order, and an order that would make a hook
    change a group fails as a whole with `grant.reserved`.
+4. `system` stays the first carrier: lifecycle hooks and placement rules act as it.
 5. `lookup` reads persons in the root room: a member's person may lie there, and the caller usually
    has no right on their own person (`base:self` acts only in the personal room).
-4. `system` stays the first carrier: lifecycle hooks and placement rules act as it.
 
 ## Alternatives considered
 
