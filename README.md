@@ -57,9 +57,9 @@ and departments have heads. The board has its own documents in a room of its own
 the domain: the board reads and writes the board documents, a department head reads the members of
 the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires kernel 0.12 and only the module `base`. This version needs a kernel 0.12 with assignments as objects, placement rules, `assign` on
-profiles and rights without a room in profiles; kernel 0.12 candidates without them refuse the
-module. This repository holds the
+The module requires kernel 0.12.6 or later and only the module `base`; it uses assignments as
+objects, placement rules, `assign` on profiles, rights without a room, pages, default views and
+icons, which that kernel has. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
 
 ## Rights through rooms
@@ -88,8 +88,14 @@ the rooms of their departments.
   names them in its answer (`withoutAccount`); when the person gets an account, the module puts it
   into its groups.
 - **Repair.** `POST /v1/modules/members/ops/syncAccounts` rebuilds every group of the module and
-  answers `{added, removed, withoutAccount, unreadable}`; only the registrar may call it. In the normal case the
-  hooks keep the groups current.
+  answers `{added, removed, withoutAccount, unreadable}`; only the registrar may call it, as a
+  person (`humanOnly`): an agent gets `operation.human_only` (409). In the normal case the hooks
+  keep the groups current.
+- **Agents.** The module changes groups and assignments through its own account, which may grant
+  rights. The kernel lets no order of an agent acting for a person do that, so an agent's order
+  that creates a department, changes its heads or makes a person with an account a member fails
+  with `grant.reserved`; the person makes such changes. `myMembership` reads through a second
+  account of the module that grants nothing.
 - Only the module links a department's room; anyone else, administrators included, gets
   `placement.end_reserved` (409). Nobody assigns `members:department-head` or `members:member` by
   hand: both are marked `assign: "data"`, and the generic page for profiles the kernel plans is not to
@@ -105,22 +111,24 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The server of a kernel later than 0.12.0 lists the pages a caller may see (`GET /v1/ui/pages`); its
-frame does not read that list yet and opens only a module's page `main`; `setup` becomes reachable
-once it opens named pages.
+The module needs kernel 0.12.6 or later (`minKernel`). Its server lists the pages a caller may see
+(`GET /v1/ui/pages`). The frame of 0.12.6 does not read that list yet: it shows a header button
+for each page template of a module and opens the module's first template, here `main`. `setup` is
+therefore not reachable in that frame; its button opens `main` as well.
 
-The kernel plans generic pages per module (`profiles`, `module`); they are not in the kernel yet.
+The kernel plans generic pages per module (`profiles`, `module`); its frame does not list them yet.
 Its page for profiles is to offer only the profiles assigned to persons: `registrar`, `reader` and
 `board`.
 
-Each view names an icon per type it shows (`icons`), also for `base:Person`; the files are in
-`i3cm/ui/icons/`, drawn in `currentColor` only, so they follow the colour scheme. A type carries
-only its icon weight: 50 for the module's own types, 10 for `members:Member`, which stands behind
-the icon of the person. The module's first colour on the scheme's circle is 3 (`color.start`).
-Pages, icons on views, icon weights on types and the colour start need a kernel later than 0.12.0:
-kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check refuses `icons` and
-`@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package. This state is
-therefore checked and packed only against a kernel that has them.
+Each type has a default view with its icon (`@defaultView`), so it shows with that icon in search
+hits and mixed lists, and links to the view whose entry it is. Each view also names an icon per
+type it shows (`icons`), including `base:Person`; inside the view it replaces the type's own one.
+The files are in `i3cm/ui/icons/`, drawn in `currentColor` only, so they follow the colour scheme;
+the packer carries them in the package. A view's node has no icon of its own in the kernel. The
+icon weight orders an object's icons, highest first: 50 for the module's own types, 10 for
+`members:Member`, which stands behind the icons of the person (600) and its account (300). The
+module's first colour on the scheme's circle is 3 (`color.start`). The colour scheme names no
+classes for states yet, so the templates mark none.
 
 ## Personal data
 

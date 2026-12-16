@@ -7,6 +7,8 @@
 - Note (2026-12-07): built as decided in 0.3.0: the account `system` with the profile `keeper`.
   It also grants groups and group memberships, and places and removes objects of every type in
   `members`, because a person carries types of other modules too.
+- Note (2026-12-16): a second account `lookup` only reads, for `myMembership`; see
+  [0014](0014-own-data-through-an-account-that-grants-nothing.md).
 
 ## Context
 

@@ -2,9 +2,8 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12) with the module `base`. This version needs a kernel 0.12 with assignments as objects, placement rules, `assign` on
-  profiles and rights without a room in profiles; kernel 0.12 candidates without them refuse the
-  module.
+- An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`) and the module
+  `base`; an older kernel refuses to install the package (`module.kernel_too_old`).
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component.
 
@@ -41,12 +40,11 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      [--key <signing key>]
 ```
 
-The package holds the browser code of the pages (`ui/members/`) and the icons (`i3cm/ui/icons/`,
-served as `ui/icons/`). Pages, icons on views, icon weights on types and the colour start need a
-kernel later than 0.12.0: kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check
-refuses `icons` and `@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package.
-This state is therefore checked and packed only against a kernel that has them. The server of such a
-kernel lists the pages (`GET /v1/ui/pages`); its frame opens only a module's page `main`.
+The package holds the browser code of the pages (`ui/members/`) and the checked icons of
+`i3cm/ui/icons/` (`ui/members/icons/`, served under `/v1/ui/modules/members/icons/`). The module needs
+kernel 0.12.6 or later (`minKernel`); an older kernel refuses to install the package
+(`module.kernel_too_old`). The server lists the pages (`GET /v1/ui/pages`); the frame of 0.12.6 does
+not read that list yet and opens the module's first page template, `main`.
 
 `<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
 version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.
@@ -89,7 +87,8 @@ in the order that brings the version into the tenant:
   answer `module.upgrade_pending` (409).
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of profiles that had
-a condition: `members:department-head` and `members:self`. With 0.3.0 the module assigns
-`department-head` and `member` itself. The
+a condition: `members:department-head` and `members:self`. `i3cm-server upgrade-012` lists them as
+`dropped`, and `upgrade-012 --finish` waits until the operator accepts that
+(`--accept-dropped <tenant>`). With 0.3.0 the module assigns `department-head` and `member` itself. The
 [tenant administration guide](../tenant-admin/README.md#moving-a-tenant-to-kernel-012-and-members-030)
 says what is left to do by hand.

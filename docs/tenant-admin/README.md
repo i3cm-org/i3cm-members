@@ -6,13 +6,11 @@
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/activate
 ```
 
-This version needs a kernel 0.12 with assignments as objects, placement rules, `assign` on
-profiles and rights without a room in profiles; kernel 0.12 candidates without them refuse the
-module.
+This version needs kernel 0.12.6 or later; an older kernel refuses to install it.
 
 Activating needs the right to grant rights at the root room. It creates the rooms `members`,
-`members/departments` and `members-board`, the module's profiles and its account `system` with the
-profile `members:keeper`, and runs the module's `upgrade` hook, which creates the group
+`members/departments` and `members-board`, the module's profiles, its account `system` with the
+profile `members:keeper` and its account `lookup` with the profile `members:lookup`, and runs the module's `upgrade` hook, which creates the group
 `members:members` and, for existing departments, their rooms and groups.
 
 ## Profiles
@@ -27,7 +25,8 @@ Give the profiles marked "person" to groups (or accounts). The module assigns th
 | `members:board` | person | reads, writes, creates and deletes board documents in `members-board` | the board |
 | `members:department-head` | data | reads the department, its members and their persons, at the room of the department | assigned by the module to the group of each department |
 | `members:member` | data | reads the fee classes, at the room `members` | assigned by the module to the group `members:members` |
-| `members:keeper` | account | reads the module's data, persons and accounts, and the profile objects (`base:Profile`) in the root room; creates and closes rooms and groups, grants, places and removes | the module's account only |
+| `members:keeper` | account | reads the module's data, persons and accounts (persons and accounts also in the root room); creates and closes rooms and groups, grants, places and removes | the module's account `system` only |
+| `members:lookup` | account | reads the module's data in `members` and persons in the root room; grants nothing | the module's account `lookup` only, for `myMembership` |
 
 ### Department heads
 
@@ -92,8 +91,8 @@ The kernel does not carry over assignments of profiles that had a condition. For
 
 ## Pages
 
-Beside the views, the module declares two pages. They need a kernel later than 0.12.0, whose server
-lists each to whoever may see it (`GET /v1/ui/pages`):
+Beside the views, the module declares two pages. The server lists each to whoever may see it
+(`GET /v1/ui/pages`):
 
 - **My membership** (`main`, work): for holders of `members:member`, that is every member with an
   account. It shows the member's own data.
@@ -101,9 +100,20 @@ lists each to whoever may see it (`GET /v1/ui/pages`):
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-The frame of that kernel does not read the list yet and opens only the page `main` of a module;
-`setup` is not reachable there yet. The generic page for profiles the kernel plans, not in the
-kernel yet, is to offer `members:registrar`, `members:reader` and `members:board`.
+The frame of kernel 0.12.6 does not read the list yet. It shows a button in the header for each
+page of the module to everyone who uses the system, and each button opens "My membership"; a caller
+who is no member sees a note there. "Fee classes and departments" is not reachable in that frame.
+The generic page for profiles the kernel plans, not in its frame yet, is to offer
+`members:registrar`, `members:reader` and `members:board`.
+
+### Agents
+
+An agent a person invites never acts with `grant`. The module changes groups and assignments
+through its own account; in an order of such an agent the kernel refuses that, and the whole order
+fails with `grant.reserved`. Creating or deleting departments, changing their heads and making a
+person with an account a member are therefore done by the person, not by their agent. `syncAccounts`
+runs only for a person (`operation.human_only` otherwise). An agent may read its person's own data
+through `myMembership` only if it acts as that person; an agent account is no member.
 
 ## First steps
 

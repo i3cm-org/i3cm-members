@@ -82,7 +82,9 @@ as the module's account: the group of all members, and for each department its r
 assignment and heads. It is a repair tool, for instance after accounts were created while the module
 was not active; in the normal case the hooks keep the groups current.
 
-Only a caller who may create departments in the room `members` may call it, that is the registrar.
+Only a caller who may create departments in the room `members` may call it, that is the registrar,
+and only as a person (`humanOnly`): it grants through the module's account, so an agent acting for
+a person gets `operation.human_only` (409), as do drones and carriers.
 Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable": [...]}`
 (person ids; `unreadable` as described above).
 
@@ -94,7 +96,8 @@ Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable
 
 `POST /v1/modules/members/ops/myMembership` without parameters answers the caller's own member data.
 It is a data source (`dataSource: true`): it only reads, whoever calls it, and every write in it is
-refused with `module.read_only`. It reads as the module's account, but only the caller's own person
+refused with `module.read_only`. It reads as the module's account `lookup`, which only reads and
+grants nothing, but only the caller's own person
 (the identity of the call); it takes no id, so nobody reads another member's data through it.
 
 ```json
@@ -127,6 +130,11 @@ kernel answers the module's operations, and orders that would run its hooks, wit
 `module.upgrade_pending` (409). After it, the kernel places the members into the rooms of their
 departments by the placement rules.
 
+The hook handlers act as the account `system`, which grants, and run only as hooks, so they cannot
+be `humanOnly`; `typecat check` warns about each with `operation.grants_without_human`. An agent
+acting for a person cannot make the module change groups: the kernel makes no assignment, group
+membership or token in such an order, and the whole order fails with `grant.reserved`.
+
 The upgrade runs within the kernel's deadline of 10 seconds for module code. It reads every member,
 every department, every head and every group membership of the module's groups once; a tenant with very many members or departments may exceed the
 deadline, and the sync of the module is then retried.
@@ -138,5 +146,4 @@ deadline, and the sync of the module is then retried.
 | `members.hook_only` | 400 | a hook handler was called without a hook event |
 | `members.missing_id` | 400 | a hook was called without the object's id |
 | `members.room_missing` | 409 | a room of the module is missing in the tenant; sync the module again |
-| `members.profile_missing` | 409 | a profile of the module is missing in the tenant; sync the module again |
 | `members.unknown_operation` | 404 | the component was called with an operation it does not know |

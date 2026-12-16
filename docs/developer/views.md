@@ -36,14 +36,28 @@ Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
 | `setup` | `moduleadmin` | profile `registrar` | `<members-setup>` | the lists of `members:FeeClass` and `members:Department`, and the end `heads` of each department |
 
 Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
-changed with the rights of the caller. The server of a kernel later than 0.12.0 lists both (`GET
-/v1/ui/pages`); its frame does not read that list yet and opens only `main`.
+changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`). The frame of
+kernel 0.12.6 does not read that list yet: it shows a header button for each page template and
+opens the module's first template, so both buttons open `main`, and `setup` is not reachable there.
+`main` comes first in the template file for this reason.
 
 ## Icons
 
-Each view names an icon per type it shows; an object with several types shows the icons side by
-side, ordered by the types' icon weight ([types.md](types.md#icon-weights)). The files are in
-`i3cm/ui/icons/`.
+Each type has a default view (`@defaultView`, [types.md](types.md#icon-weights)) with its icon and
+the view whose entry it is; search hits and mixed lists show it, with the description
+`members-<Type>--view-description`. Each view also names an icon per type it shows; inside the view
+it replaces the type's own one. An object with several types shows the icons side by side, ordered
+by the types' icon weight, highest first. The files are in `i3cm/ui/icons/`; the packer carries them
+in the package as `ui/members/icons/`.
+
+| Type | Default view icon | Opens in |
+|---|---|---|
+| `members:Member` | `member.svg` | — |
+| `members:Membership` | `membership.svg` | `memberships` |
+| `members:FeeClass` | `fee-class.svg` | `feeClasses` |
+| `members:Department` | `department.svg` | `departments` |
+| `members:BoardDocument` | `board-document.svg` | `board` |
+
 
 | View | `icons` |
 |---|---|
@@ -52,16 +66,15 @@ side, ordered by the types' icon weight ([types.md](types.md#icon-weights)). The
 | `feeClasses` | `members:FeeClass` `fee-class.svg` |
 | `board` | `members:BoardDocument` `board-document.svg` |
 
-The node of each view has an icon of its own, `view-<view>.svg`; the kernel has no field to name it
-yet. The files use only the elements and attributes the kernel allows for icons, no references
-outside the file, and as colour only `currentColor` and `none`.
+A view's node has no icon of its own in the kernel. The files use only the elements and attributes
+the kernel allows for icons, no references outside the file, and as colour only `currentColor` and
+`none`.
 
 ## Colour
 
 `color = { start: 3 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
-tenant's scheme. Templates and icons carry no fixed colour values.
+tenant's scheme. Templates and icons carry no fixed colour values. The colour scheme of kernel
+0.12.6 names no classes for states, so the templates mark none.
 
-Pages, icons on views, icon weights on types and the colour start need a kernel later than 0.12.0:
-kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check refuses `icons` and
-`@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package. This state is
-therefore checked and packed only against a kernel that has them.
+Pages, default views, icons, icon weights and the colour start need kernel 0.12.6 or later
+(`minKernel` in `i3cm/module.ts`).

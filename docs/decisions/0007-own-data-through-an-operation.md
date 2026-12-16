@@ -9,6 +9,8 @@
   parameters. Its answer (name, member number, salutation, department names, memberships with fee
   class and annual fee) settles the open question below
   ([operations](../developer/operations.md#mymembership)).
+- Note (2026-12-16): the operation now reads as the second account `lookup`, which grants nothing;
+  see [0014](0014-own-data-through-an-account-that-grants-nothing.md).
 
 ## Context
 

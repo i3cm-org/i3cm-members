@@ -26,7 +26,7 @@ A module that requires `members` may:
 - use the named filters `@current` and `@activeFeeClass`;
 - include its profiles, for example `members:reader`, in its own profiles (`includes`);
 - read a member's own data with the data source `members:myMembership` (`call-data`), in the
-  caller's identity.
+  caller's identity (the operation itself reads as the module's account `lookup`).
 
 `members` itself knows no other module. Links to other domains belong in the module that needs
 them. One example is the link from a fee class to a revenue account in accounting: it is a part

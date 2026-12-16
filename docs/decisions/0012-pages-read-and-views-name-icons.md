@@ -1,6 +1,8 @@
 # 0012 — Pages only read; views name the icons, types carry the weight
 
-- Status: accepted
+- Status: accepted; point 4 superseded by [0013](0013-types-bring-a-default-view.md)
+- Note (2026-12-16): on kernel 0.12.6 the server lists both pages; its frame does not read that
+  list yet, shows a header button per page template and opens the first template, `main`.
 - Date: 2026-12-08
 
 ## Context

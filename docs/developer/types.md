@@ -58,14 +58,16 @@ live in the room `members-board`.
 
 ## Icon weights
 
-A type carries no icon of its own; the views name the icons ([views.md](views.md#icons)). A type
+Each type has a default view (`@defaultView`) with its icon and, where one exists, the view whose
+entry it is ([views.md](views.md#icons)); a view may name another icon for a type inside it. A type
 carries its icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
-types are ordered, the heaviest first:
+types are ordered, the heaviest first. The kernel weighs `base:Person` 600 and
+`base:PersonAccount` 300:
 
 | Type | Weight | Why |
 |---|---|---|
 | `members:Membership`, `members:FeeClass`, `members:Department`, `members:BoardDocument` | 50 | standalone objects |
-| `members:Member` | 10 | a part of the person: its icon stands behind the person's |
+| `members:Member` | 10 | a part of the person: its icon stands behind those of the person and its account |
 
 ## Named filters
 

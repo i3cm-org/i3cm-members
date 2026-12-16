@@ -4,7 +4,7 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, version, colour start, required modules, rooms, profiles, carrier, placement rules, named filters, operations, hooks, pages |
+| Manifest | `i3cm/module.ts` | name, version, smallest kernel, colour start, required modules, rooms, profiles, carriers, placement rules, named filters, operations, hooks, pages |
 | Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
 | Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
@@ -70,6 +70,7 @@ Profiles carry no conditions.
 | `department-head` | to the group of each department, at the department's room (`assign: "data"`) | the module |
 | `member` | to the group `members:members`, at the room `members` (`assign: "data"`) | the module |
 | `keeper` | to the module's account `system` (`assign: "account"`) | the kernel, at activation |
+| `lookup` | to the module's account `lookup` (`assign: "account"`) | the kernel, at activation |
 
 - `department-head` and `member` name no room in their rights; they act only at the room of the
   assignment the module makes. `department-head` reads the department, members and persons, not
@@ -78,12 +79,14 @@ Profiles carry no conditions.
   ([decision 0007](decisions/0007-own-data-through-an-operation.md)).
 - `keeper` is the only profile that places, removes or grants
   ([decision 0009](decisions/0009-module-acts-through-its-own-account.md)). It reads the module's
-  types, persons and accounts (also in the root room, where heads may live), the profile objects
-  `base:Profile` in the root room (it finds the profiles it assigns by name), writes departments
+  types, persons and accounts (also in the root room, where heads may live), writes departments
   (for the end `room`), creates and deletes rooms, grants groups, group memberships and
   assignments, and places and removes objects of every type in `members` (a person carries types of
   other modules too). It holds every right of `department-head` and `member` itself, so it may
-  assign them.
+  assign them. An assignment names its profile by name (`members:department-head`), so the
+  module reads no profile objects.
+- `lookup` only reads: the module's types in `members` and persons in the root room. The data
+  source `myMembership` acts through it, so it never acts through an account that may grant.
 
 ## Code
 
@@ -97,8 +100,8 @@ only what differs, so a second run writes nothing and their order in one order d
 | `closeDepartment` | after a department is deleted (filter `@anyDepartment` on leave, with `old`) | deletes the group (its memberships and assignment end with it), then the room |
 | `syncMembers` | after `members:Member` is created, attached, detached or deleted | the person is in `members:members` exactly when it is a member with an account |
 | `syncAccount` | after `base:PersonAccount` is created or deleted | the same for this person, and the groups of the departments it heads |
-| `syncAccounts` | called by the registrar | rebuilds every group; a repair tool |
-| `myMembership` | called by a member | the caller's own data, read only |
+| `syncAccounts` | called by the registrar, as a person (`humanOnly`) | rebuilds every group; a repair tool |
+| `myMembership` | called by a member, through the account `lookup` | the caller's own data, read only |
 | `upgrade` | on activation and on every new version | builds all of the above for the existing data, in one go |
 
 Persons the module's account cannot read are not added to a group, and existing memberships whose
@@ -116,6 +119,12 @@ the room as the room its group lies in. If the group is missing, the room is usu
 registrar writes departments and could otherwise point one at a foreign group. Details and errors:
 [developer/operations.md](developer/operations.md).
 
+The handlers act as `system`, which grants, and run only as hooks, so they cannot be `humanOnly`;
+`typecat check` warns about each (`operation.grants_without_human`). The kernel makes no
+assignment, group membership or token in an order of an agent acting for a person, so an agent's
+order that would make the hooks change a group fails with `grant.reserved` as a whole; the person
+makes such changes. `syncAccounts` is `humanOnly`: an agent cannot start it.
+
 ## Dependencies
 
 Requires only `base`. `members:Member` is a part of `base:Person`, and department heads are persons.
@@ -125,9 +134,8 @@ live in customizing modules that require both (see [developer/interfaces.md](dev
 
 ## Planned
 
-- Icons, icon weights and the colour start: the kernel's support for them, and a field for the icon of
-  a view's node. Signal classes for states follow once the colour scheme names them.
-- The page `setup` becomes reachable once the frame opens pages other than `main`.
+- Classes for states, once the colour scheme names them.
+- The page `setup` becomes reachable once the frame places pages from the server's list.
 - Personal data: how `salutation` and `memberNumber` are blanked follows the kernel; a unique member
   number then needs a replacement value per member.
 - No package for kernel 0.11 is made from this state; the state for kernel 0.11 stays at the
