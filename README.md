@@ -91,15 +91,23 @@ the rooms of their departments.
   answers `{added, removed, withoutAccount, unreadable}`; only the registrar may call it, as a
   person (`humanOnly`): an agent gets `operation.human_only` (409). In the normal case the hooks
   keep the groups current.
-- **Agents.** The module changes groups and assignments through its own account, which may grant
-  rights. The kernel lets no order of an agent acting for a person do that, so an agent's order
-  that creates a department, changes its heads or makes a person with an account a member fails
-  with `grant.reserved`; the person makes such changes. `myMembership` reads through a second
-  account of the module that grants nothing.
 - Only the module links a department's room; anyone else, administrators included, gets
   `placement.end_reserved` (409). Nobody assigns `members:department-head` or `members:member` by
   hand: both are marked `assign: "data"`, and the generic page for profiles the kernel plans is not to
   offer them.
+
+## Agents
+
+An agent a person invited gets a copy of that person's rights, but never profiles meant for people
+(`assign: "person"`), such as `members:registrar`. Such an agent therefore normally cannot write
+departments, heads or members and gets `rights.denied`. Only where a tenant administrator assigned
+such a profile to it by hand does its order reach the module's hooks; the kernel makes no
+assignment, group membership or token in an order of an agent a person invited, so an order that
+would make the module change a group (a new department, a changed head, a person with an account
+becoming a member) fails as a whole with `grant.reserved`. Agents no person invited, with
+assignments a tenant administrator made, are not affected. `syncAccounts` runs only for a person
+(`operation.human_only` otherwise). `myMembership` answers for the caller's own identity: an
+agent's account is no member and gets `members.not_a_member`.
 
 ## Pages, icons and colour
 
@@ -127,8 +135,8 @@ The files are in `i3cm/ui/icons/`, drawn in `currentColor` only, so they follow 
 the packer carries them in the package. A view's node has no icon of its own in the kernel. The
 icon weight orders an object's icons, highest first: 50 for the module's own types, 10 for
 `members:Member`, which stands behind the icons of the person (600) and its account (300). The
-module's first colour on the scheme's circle is 3 (`color.start`). The colour scheme names no
-classes for states yet, so the templates mark none.
+module's first colour on the scheme's circle is 3 (`color.start`). The templates mark no
+classes for states: the colour scheme names none yet.
 
 ## Personal data
 
@@ -175,7 +183,7 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/i18n/{de,en}.ftl` — texts
 - `i3cm/ui/<namespace>.html` — UI templates and the templates of the pages
 - `i3cm/ui/<namespace>.ts` — browser code of the pages
-- `i3cm/ui/icons/` — icons of the views and types (SVG)
+- `i3cm/ui/icons/` — icons of the types (SVG)
 - `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 

@@ -103,3 +103,13 @@ fn my_membership_writes_nothing() {
     let _ = my_membership(&f, &json!({}));
     assert_eq!(f.order_count(), 0);
 }
+
+#[test]
+fn my_membership_reads_only_what_lookup_may_read() {
+    let f = club();
+    // a fee class outside the room `members` is beyond the rights of `lookup`
+    f.w.borrow_mut().objs.get_mut("fc2").unwrap().rooms = vec!["r-board".into()];
+    let out = my_membership(&f, &json!({})).unwrap();
+    assert_eq!(out["memberships"][0]["feeClass"], Value::Null);
+    assert_eq!(out["memberships"][1]["feeClass"], "Adult");
+}

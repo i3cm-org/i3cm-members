@@ -59,7 +59,8 @@ export const profiles: ProfileDef[] = [
    */
   { name: "lookup", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
-    /* a member's person may lie outside the room members */
+    /* a member's person may lie outside the room members, and the caller usually has no right on
+       their own person (base:self acts only in the personal room) */
     { sign: "+", art: ["read"], types: ["base:Person"], room: "root" } ] },
 ];
 /**
@@ -88,9 +89,9 @@ export const filters: Record<string, FilterDef> = {
 };
 /**
  * The hook handlers act as `system`, which grants, and cannot be `humanOnly` (a hook runs them, no
- * request). When an agent acting for a person writes what triggers them (a department, its heads, a
- * member with an account), the kernel refuses the groups' memberships and assignments for it, and
- * with them the whole order: such changes are made by the person.
+ * request). Should an agent a person invited write what triggers them (a department, its heads, a
+ * member with an account), the kernel refuses the groups' memberships and assignments in its order,
+ * and with them the whole order: such changes are made by the person.
  */
 export const operations: OperationDef[] = [
   { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
@@ -98,7 +99,7 @@ export const operations: OperationDef[] = [
   { name: "closeDepartment", impersonates: ["system"], hookOnly: true },
   { name: "syncMembers", impersonates: ["system"], hookOnly: true },
   { name: "syncAccount", impersonates: ["system"], hookOnly: true },
-  /* grants through the carrier: only a person may start it, never an agent acting for one */
+  /* grants through the carrier: only a person may start it, never an agent a person invited */
   { name: "syncAccounts", impersonates: ["system"], humanOnly: true },
   { name: "myMembership", impersonates: ["lookup"], dataSource: true },
   { name: "upgrade", hookOnly: true },

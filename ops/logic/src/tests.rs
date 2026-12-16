@@ -288,7 +288,107 @@ impl Host for Fake {
     }
     fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
         self.carriers.borrow_mut().push("lookup".into());
-        Ok(Box::new(Sys(self)))
+        Ok(Box::new(Look(self)))
+    }
+}
+
+/// The carrier `lookup` with the rights of its profile: it reads persons anywhere below the root
+/// and the module's types in `members` and below, and writes nothing.
+struct Look<'a>(&'a Fake);
+
+impl Look<'_> {
+    fn in_members(w: &World, room: &str) -> bool {
+        let mut r = room.to_string();
+        for _ in 0..16 {
+            if r == "r-members" {
+                return true;
+            }
+            match w
+                .objs
+                .get(&r)
+                .and_then(|o| o.refs.get("parent"))
+                .and_then(|p| p.first())
+            {
+                Some(p) => r = p.clone(),
+                None => return false,
+            }
+        }
+        false
+    }
+
+    fn readable(&self, id: &str) -> bool {
+        let w = self.0.w.borrow();
+        let Some(o) = w.objs.get(id) else {
+            return false;
+        };
+        if o.types.contains_key(PERSON) {
+            return true;
+        }
+        [MEMBER, MEMBERSHIP, FEE_CLASS, DEPARTMENT]
+            .iter()
+            .any(|t| o.types.contains_key(*t))
+            && o.rooms.iter().any(|r| Self::in_members(&w, r))
+    }
+
+    fn denied() -> String {
+        error("rights.denied", 404, "no right", "", json!({}))
+    }
+}
+
+impl Host for Look<'_> {
+    fn me(&self) -> String {
+        "lookup".into()
+    }
+    fn get(&self, id: &str) -> Result<Value, String> {
+        if !self.readable(id) {
+            return Err(not_found());
+        }
+        let mut v = self.0.get(id)?;
+        if let Some(refs) = v["references"].as_object_mut() {
+            for list in refs.values_mut() {
+                if let Some(a) = list.as_array_mut() {
+                    a.retain(|x| x.as_str().is_some_and(|x| self.readable(x)));
+                }
+            }
+        }
+        Ok(v)
+    }
+    fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
+        if !self.readable(id) {
+            return Err(not_found());
+        }
+        let all = self.0.ends(id, end, 0, u32::MAX)?;
+        Ok(all
+            .into_iter()
+            .filter(|x| self.readable(x))
+            .skip(offset as usize)
+            .take(limit as usize)
+            .collect())
+    }
+    fn order(&self, _ops: &Value) -> Result<Value, String> {
+        Err(Self::denied())
+    }
+    fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+        Ok(art.starts_with("read") && self.readable(id))
+    }
+    fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
+        let mut v = self.0.query(t, filter)?;
+        let keep = |x: &Value| x["id"].as_str().is_some_and(|x| self.readable(x));
+        if let Some(a) = v.as_array_mut() {
+            a.retain(keep);
+        } else if let Some(a) = v["items"].as_array_mut() {
+            a.retain(keep);
+        }
+        Ok(v)
+    }
+    fn rooms(&self) -> Result<Value, String> {
+        Ok(module_rooms())
+    }
+    fn system(&self) -> Result<Box<dyn Host + '_>, String> {
+        Err(Self::denied())
+    }
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
+        Ok(Box::new(Look(self.0)))
     }
 }
 

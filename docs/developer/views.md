@@ -73,8 +73,8 @@ the kernel allows for icons, no references outside the file, and as colour only 
 ## Colour
 
 `color = { start: 3 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
-tenant's scheme. Templates and icons carry no fixed colour values. The colour scheme of kernel
-0.12.6 names no classes for states, so the templates mark none.
+tenant's scheme. Templates and icons carry no fixed colour values. The templates mark no classes
+for states: the colour scheme of kernel 0.12.6 names none yet.
 
-Pages, default views, icons, icon weights and the colour start need kernel 0.12.6 or later
+Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later
 (`minKernel` in `i3cm/module.ts`).

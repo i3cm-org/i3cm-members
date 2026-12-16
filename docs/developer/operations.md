@@ -83,8 +83,8 @@ assignment and heads. It is a repair tool, for instance after accounts were crea
 was not active; in the normal case the hooks keep the groups current.
 
 Only a caller who may create departments in the room `members` may call it, that is the registrar,
-and only as a person (`humanOnly`): it grants through the module's account, so an agent acting for
-a person gets `operation.human_only` (409), as do drones and carriers.
+and only as a person (`humanOnly`): it grants through the module's account, so an agent a person
+invited gets `operation.human_only` (409), as do drones and carriers.
 Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable": [...]}`
 (person ids; `unreadable` as described above).
 
@@ -131,9 +131,11 @@ kernel answers the module's operations, and orders that would run its hooks, wit
 departments by the placement rules.
 
 The hook handlers act as the account `system`, which grants, and run only as hooks, so they cannot
-be `humanOnly`; `typecat check` warns about each with `operation.grants_without_human`. An agent
-acting for a person cannot make the module change groups: the kernel makes no assignment, group
-membership or token in such an order, and the whole order fails with `grant.reserved`.
+be `humanOnly`; `typecat check` warns about each with `operation.grants_without_human`. An agent a
+person invited normally holds no `members:registrar` (profiles meant for people are not copied)
+and gets `rights.denied`; where a tenant administrator assigned it such a profile by hand, the
+kernel makes no assignment, group membership or token in its order, and an order that would make
+the module change a group fails as a whole with `grant.reserved`.
 
 The upgrade runs within the kernel's deadline of 10 seconds for module code. It reads every member,
 every department, every head and every group membership of the module's groups once; a tenant with very many members or departments may exceed the

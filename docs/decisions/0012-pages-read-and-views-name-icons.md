@@ -1,6 +1,6 @@
 # 0012 — Pages only read; views name the icons, types carry the weight
 
-- Status: accepted; point 4 superseded by [0013](0013-types-bring-a-default-view.md)
+- Status: accepted; point 4 amended by [0013](0013-types-bring-a-default-view.md)
 - Note (2026-12-16): on kernel 0.12.6 the server lists both pages; its frame does not read that
   list yet, shows a header button per page template and opens the first template, `main`.
 - Date: 2026-12-08
@@ -36,5 +36,6 @@ several types (a person who is a member).
 ## Consequences
 
 - Members with an account find their data on the module's main page.
-- The server lists the page `setup`; it is reachable only once the frame opens named pages.
-- Icons, icon weights and the colour start need a kernel that knows them.
+- The server lists the page `setup`; until the frame places pages from that list, its header button
+  opens `main` (see the note above).
+- Icons, icon weights and the colour start number need kernel 0.12.6 or later.

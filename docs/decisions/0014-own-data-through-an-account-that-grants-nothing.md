@@ -18,9 +18,12 @@ and a hook's operation cannot be `humanOnly`.
 1. A second carrier `lookup` with the profile `lookup` reads the module's types in `members` and
    persons in the root room, and grants nothing. `myMembership` acts through it.
 2. `syncAccounts` is `humanOnly`: only a person starts it, not an agent, drone or carrier.
-3. The hook handlers keep acting as `system`; their warning stays. The kernel makes no assignment,
-   membership or token in an order of an invited agent, so an agent's order that would make a hook
+3. The hook handlers keep acting as `system`; their warning stays. An agent a person invited holds
+   no profile meant for people unless a tenant administrator assigned it by hand; then the kernel
+   makes no assignment, membership or token in its order, and an order that would make a hook
    change a group fails as a whole with `grant.reserved`.
+5. `lookup` reads persons in the root room: a member's person may lie there, and the caller usually
+   has no right on their own person (`base:self` acts only in the personal room).
 4. `system` stays the first carrier: lifecycle hooks and placement rules act as it.
 
 ## Alternatives considered
@@ -33,6 +36,7 @@ and a hook's operation cannot be `humanOnly`.
 ## Consequences
 
 - Every tenant has a second account of the module.
-- An agent acting for the registrar cannot create departments, change heads or make persons with an
-  account members; the person does that.
+- An agent a person invited cannot create departments, change heads or make persons with an
+  account members, even where an administrator gave it `members:registrar`; the person does that.
+  Agents no person invited are not affected.
 - `typecat check` warns for the five hook handlers, and only for them.

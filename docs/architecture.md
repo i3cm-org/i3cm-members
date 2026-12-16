@@ -4,13 +4,13 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, version, smallest kernel, colour start, required modules, rooms, profiles, carriers, placement rules, named filters, operations, hooks, pages |
+| Manifest | `i3cm/module.ts` | name, version, smallest kernel, colour start number, required modules, rooms, profiles, carriers, placement rules, named filters, operations, hooks, pages |
 | Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
 | Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
 | UI templates | `i3cm/ui/members.html` | snippets for a member and a board document; the templates of the pages `main` and `setup` |
 | Browser code | `i3cm/ui/members.ts` | the components of the pages; they only read |
-| Icons | `i3cm/ui/icons/` | SVG files for the views and types |
+| Icons | `i3cm/ui/icons/` | SVG icons of the types |
 | Code | `ops/` | operations and hooks as a WebAssembly component (Rust): `logic/` holds the logic and its tests, `component/` the binding to the kernel |
 
 ## Data model
@@ -120,10 +120,15 @@ registrar writes departments and could otherwise point one at a foreign group. D
 [developer/operations.md](developer/operations.md).
 
 The handlers act as `system`, which grants, and run only as hooks, so they cannot be `humanOnly`;
-`typecat check` warns about each (`operation.grants_without_human`). The kernel makes no
-assignment, group membership or token in an order of an agent acting for a person, so an agent's
-order that would make the hooks change a group fails with `grant.reserved` as a whole; the person
-makes such changes. `syncAccounts` is `humanOnly`: an agent cannot start it.
+`typecat check` warns about each (`operation.grants_without_human`). An agent a person invited
+holds no profile meant for people unless a tenant administrator assigned it by hand; then the
+kernel makes no assignment, group membership or token in its order, and an order that would make
+the hooks change a group fails as a whole with `grant.reserved`. `syncAccounts` is `humanOnly`: an
+agent cannot start it.
+
+`lookup` reads persons in the root room because a member's person may lie there (an account's
+person, for example) and the caller usually has no right on their own person: the kernel's own
+profile for a person, `base:self`, acts only in the person's personal room.
 
 ## Dependencies
 

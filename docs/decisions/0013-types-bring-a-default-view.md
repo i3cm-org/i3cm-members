@@ -31,6 +31,6 @@ for a view's node.
 
 ## Consequences
 
-- Point 4 of 0012 ("a type carries only its icon weight") no longer holds.
+- Point 4 of 0012 is amended: a type carries its icon as well as its icon weight.
 - Each type needs the text `members-<Type>--view-description` in every language that names the type.
 - The module needs kernel 0.12.6 or later.

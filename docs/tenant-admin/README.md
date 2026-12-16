@@ -106,14 +106,18 @@ who is no member sees a note there. "Fee classes and departments" is not reachab
 The generic page for profiles the kernel plans, not in its frame yet, is to offer
 `members:registrar`, `members:reader` and `members:board`.
 
-### Agents
+## Agents
 
-An agent a person invites never acts with `grant`. The module changes groups and assignments
-through its own account; in an order of such an agent the kernel refuses that, and the whole order
-fails with `grant.reserved`. Creating or deleting departments, changing their heads and making a
-person with an account a member are therefore done by the person, not by their agent. `syncAccounts`
-runs only for a person (`operation.human_only` otherwise). An agent may read its person's own data
-through `myMembership` only if it acts as that person; an agent account is no member.
+An agent a person invited gets a copy of that person's rights, but never profiles meant for people
+(`assign: "person"`), such as `members:registrar`. Such an agent therefore normally cannot write
+departments, heads or members and gets `rights.denied`. Only where a tenant administrator assigned
+such a profile to it by hand does its order reach the module's hooks; the kernel makes no
+assignment, group membership or token in an order of an agent a person invited, so an order that
+would make the module change a group (a new department, a changed head, a person with an account
+becoming a member) fails as a whole with `grant.reserved`. Agents no person invited, with
+assignments a tenant administrator made, are not affected. `syncAccounts` runs only for a person
+(`operation.human_only` otherwise). `myMembership` answers for the caller's own identity: an
+agent's account is no member and gets `members.not_a_member`.
 
 ## First steps
 
