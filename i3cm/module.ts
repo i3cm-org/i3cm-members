@@ -1,6 +1,6 @@
-import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PlacementDef, PageDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PageDef } from "@i3cm/lib";
 
-export const module = { name: "members", requires: ["base"], version: "0.3.0" };
+export const module = { name: "members", requires: ["base"], version: "0.3.0", minKernel: "0.12.6" };
 /**
  * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
  * on from there and starts again at 0 after its last number.
@@ -49,21 +49,30 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read"], types: ["base:Room", "base:Group", "base:GroupMembership", "base:Assignment", "base:PersonAccount"], room: "members" },
     /* heads may be persons outside the room members; an account is read where the person lives */
     { sign: "+", art: ["read"], types: ["base:Person", "base:PersonAccount"], room: "root" },
-    /* the hooks find the profiles they assign by name */
-    { sign: "+", art: ["read"], types: ["base:Profile"], room: "root" },
     { sign: "+", art: ["create", "delete"], types: ["base:Room"], room: "members" },
     { sign: "+", art: ["grant"], types: ["base:Assignment", "base:Group", "base:GroupMembership"], room: "members" },
     /* a person carries types of other modules too; a right on * places all of them */
     { sign: "+", art: ["place", "remove"], types: ["*"], room: "members" } ] },
+  /**
+   * Only for the module's second account: reads a member's own data for `myMembership`. It grants
+   * nothing, so the data source does not act through an account that may hand out rights.
+   */
+  { name: "lookup", assign: "account", rights: [
+    { sign: "+", art: ["read"], types: ["members:Member", "members:Membership", "members:FeeClass", "members:Department"], room: "members" },
+    /* a member's person may lie outside the room members */
+    { sign: "+", art: ["read"], types: ["base:Person"], room: "root" } ] },
 ];
-/** The module's own account: keeps rooms, groups and assignments of departments and members. */
-export const carriers: CarrierDef[] = [ { name: "system", profiles: ["keeper"] } ];
+/**
+ * The module's own accounts. `system` (first: lifecycle hooks and placement rules act as it) keeps
+ * rooms, groups and assignments of departments and members; `lookup` only reads, for `myMembership`.
+ */
+export const carriers: CarrierDef[] = [ { name: "system", profiles: ["keeper"] }, { name: "lookup", profiles: ["lookup"] } ];
 /**
  * A department lies in its own room; a member lies in the room of each of its departments. The
  * room `members` is only the fallback: a member who leaves their last department and would lie in
  * no room is put there.
  */
-export const placements: PlacementDef[] = [
+export const placements = [
   { name: "departmentInRoom", type: "members:Department", on: "room",
     action: "place", target: "room" },
   { name: "memberInDepartments", type: "members:Member", on: "departments",
@@ -77,14 +86,21 @@ export const filters: Record<string, FilterDef> = {
   /** Every department: deleting one leaves the filter, which a hook sees with the old state. */
   anyDepartment: { type: "members:Department", where: "name.exists()" },
 };
+/**
+ * The hook handlers act as `system`, which grants, and cannot be `humanOnly` (a hook runs them, no
+ * request). When an agent acting for a person writes what triggers them (a department, its heads, a
+ * member with an account), the kernel refuses the groups' memberships and assignments for it, and
+ * with them the whole order: such changes are made by the person.
+ */
 export const operations: OperationDef[] = [
   { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
   { name: "syncHeads", impersonates: ["system"], hookOnly: true },
   { name: "closeDepartment", impersonates: ["system"], hookOnly: true },
   { name: "syncMembers", impersonates: ["system"], hookOnly: true },
   { name: "syncAccount", impersonates: ["system"], hookOnly: true },
-  { name: "syncAccounts", impersonates: ["system"] },
-  { name: "myMembership", impersonates: ["system"], dataSource: true },
+  /* grants through the carrier: only a person may start it, never an agent acting for one */
+  { name: "syncAccounts", impersonates: ["system"], humanOnly: true },
+  { name: "myMembership", impersonates: ["lookup"], dataSource: true },
   { name: "upgrade", hookOnly: true },
 ];
 export const hooks: HookDef[] = [

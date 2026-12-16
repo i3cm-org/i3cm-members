@@ -23,7 +23,7 @@ fn sync_members_creates_the_group_with_its_assignment() {
     assert_eq!(
         f.assignments(&g),
         vec![(
-            "p-member".to_string(),
+            MEMBER_PROFILE.to_string(),
             "r-members".to_string(),
             json!(false)
         )]
@@ -207,7 +207,7 @@ fn upgrade_builds_everything_in_one_go() {
         let room = f.refs(d, "room");
         assert_eq!(room.len(), 1, "{d} has its room");
         let g = f.group(&department_group(d)).unwrap();
-        assert_eq!(f.assignments(&g)[0].0, "p-head");
+        assert_eq!(f.assignments(&g)[0].0, HEAD_PROFILE);
         assert_eq!(f.group_members(&department_group(d)), vec!["h"]);
     }
     assert_eq!(f.group_members(MEMBERS_GROUP), vec!["a", "h"]);

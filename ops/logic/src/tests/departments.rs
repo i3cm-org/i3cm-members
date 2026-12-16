@@ -61,7 +61,7 @@ fn department_room_builds_room_group_and_assignment() {
     );
     assert_eq!(
         f.assignments(&group),
-        vec![("p-head".to_string(), room.clone(), json!(false))]
+        vec![(HEAD_PROFILE.to_string(), room.clone(), json!(false))]
     );
     assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
     assert_eq!(out["added"], json!(["h1"]));
@@ -184,8 +184,8 @@ fn sync_heads_before_department_room_gives_the_same_state() {
     assert_eq!(f.refs("d1", "room").len(), 1);
     assert_eq!(
         f.count(ROOM),
-        6,
-        "root, park, three module rooms and one department room"
+        5,
+        "root, three module rooms and one department room"
     );
     assert_eq!(f.group_members("members:department:d1"), vec!["h1"]);
 }
@@ -323,6 +323,9 @@ fn group_members_passes_on_errors_other_than_not_found() {
             self.0.rooms()
         }
         fn system(&self) -> Result<Box<dyn Host + '_>, String> {
+            Ok(Box::new(Failing(self.0)))
+        }
+        fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
             Ok(Box::new(Failing(self.0)))
         }
     }

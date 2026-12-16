@@ -13,7 +13,7 @@ fn not_a_member() -> String {
 }
 
 /// Operation `myMembership` (data source, no parameters): the caller's own member data, read as
-/// the carrier. Only the caller's own person (`me`) is read; it takes no id, so nobody reads
+/// the carrier `lookup`, which only reads. Only the caller's own person (`me`) is read; it takes no id, so nobody reads
 /// another member's data through it. Writes nothing.
 pub fn my_membership(host: &dyn Host, params: &Value) -> Result<Value, String> {
     if params.as_object().is_some_and(|p| !p.is_empty()) {
@@ -26,7 +26,7 @@ pub fn my_membership(host: &dyn Host, params: &Value) -> Result<Value, String> {
         ));
     }
     let me = host.me();
-    let sys = host.system()?;
+    let sys = host.lookup()?;
     let Ok(view) = sys.get(&me) else {
         return Err(not_a_member());
     };

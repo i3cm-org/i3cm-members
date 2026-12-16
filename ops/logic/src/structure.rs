@@ -4,6 +4,9 @@
 
 use crate::*;
 
+/// A link object and the object at its far end, e.g. `(membership, member)`.
+pub type Pair = (String, String);
+
 /// What a hook changed in the groups, as person ids.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Outcome {
@@ -113,20 +116,6 @@ pub fn find_group(host: &dyn Host, name: &str) -> Result<Option<String>, String>
     Ok(ids_of(&found).into_iter().next())
 }
 
-/// The profile object of a profile of the module, by its name (`members:<name>`).
-pub fn find_profile(host: &dyn Host, name: &str) -> Result<String, String> {
-    let found = host.query(PROFILE, &json!({ "equals": { "name": name } }))?;
-    ids_of(&found).into_iter().next().ok_or_else(|| {
-        error(
-            "members.profile_missing",
-            409,
-            "a profile of the module is missing in the tenant",
-            "Sync the module again; the kernel creates the profiles of the module.",
-            json!({ "profile": name }),
-        )
-    })
-}
-
 /// All ids of objects of a type, paged.
 pub fn all_of(host: &dyn Host, t: &str) -> Result<Vec<String>, String> {
     let mut out = vec![];
@@ -158,10 +147,7 @@ pub fn group_members(host: &dyn Host, group: &str) -> Result<Vec<(String, String
 
 /// The memberships of a group as `(membership, member)`, and apart the memberships whose member
 /// the identity cannot read (the kernel shows only readable targets at an end).
-pub fn group_memberships(
-    host: &dyn Host,
-    group: &str,
-) -> Result<(Vec<(String, String)>, Vec<String>), String> {
+pub fn group_memberships(host: &dyn Host, group: &str) -> Result<(Vec<Pair>, Vec<String>), String> {
     let view = host.get(group)?;
     let mut out = vec![];
     let mut hidden = vec![];
@@ -200,14 +186,19 @@ pub fn person_memberships(
     Ok(out)
 }
 
-/// Does the group hold an assignment of the profile?
+/// Does the group hold an assignment of the profile (`members:<name>`) without `profileRooms`?
+/// The kernel keeps the profile as a name on the assignment.
 fn has_assignment(host: &dyn Host, group: &str, profile: &str) -> Result<bool, String> {
     let view = host.get(group)?;
     for a in end_of(host, &view, group, "assignments")? {
-        if let Ok(aview) = host.get(&a)
-            && end_of(host, &aview, &a, "profile")?
-                .iter()
-                .any(|p| p == profile)
+        let aview = match host.get(&a) {
+            Ok(v) => v,
+            Err(e) if is_not_found(&e) => continue,
+            Err(e) => return Err(e),
+        };
+        if let Some(attrs) = part(&aview, ASSIGNMENT)
+            && attrs.get("profile").and_then(Value::as_str) == Some(profile)
+            && attrs.get("profileRooms").and_then(Value::as_bool) != Some(true)
         {
             return Ok(true);
         }
@@ -263,13 +254,12 @@ fn ensure_group(
     room: &str,
     profile: &str,
 ) -> Result<GroupState, String> {
-    let profile_id = find_profile(host, profile)?;
     match find_group(host, name)? {
         Some(group) => {
             let gview = host.get(&group)?;
             let room = room_of(&gview).unwrap_or_else(|| room.to_string());
-            if !has_assignment(host, &group, &profile_id)? {
-                assign(plan, &room, &group, &profile_id);
+            if !has_assignment(host, &group, profile)? {
+                assign(plan, &room, &group, profile);
             }
             Ok(GroupState {
                 group,
@@ -279,7 +269,7 @@ fn ensure_group(
         }
         None => {
             let group = plan.create("group", room, GROUP, json!({ "name": name }));
-            assign(plan, room, &group, &profile_id);
+            assign(plan, room, &group, profile);
             Ok(GroupState {
                 group,
                 room: room.to_string(),
@@ -289,15 +279,15 @@ fn ensure_group(
     }
 }
 
+/// Assign `profile` (`members:<name>`) to `group` at `room`, its rights acting only there.
 fn assign(plan: &mut Plan, room: &str, group: &str, profile: &str) {
     let a = plan.create(
         "assignment",
         room,
         ASSIGNMENT,
-        json!({ "profileRooms": false }),
+        json!({ "profile": profile, "profileRooms": false }),
     );
     plan.link("base:Assignment.holder", &a, group);
-    plan.link("base:Assignment.profile", &a, profile);
 }
 
 /// The group of all members, created with its assignment when missing.

@@ -54,9 +54,13 @@ impl Host for Kernel<'_> {
     fn system(&self) -> Result<Box<dyn Host + '_>, String> {
         Ok(Box::new(System(self.0.impersonate("system")?)))
     }
+
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
+        Ok(Box::new(System(self.0.impersonate("lookup")?)))
+    }
 }
 
-/// The kernel's connection acting as the carrier `system`.
+/// The kernel's connection acting as a carrier of the module.
 struct System(Connection);
 
 impl Host for System {
@@ -83,6 +87,9 @@ impl Host for System {
     }
     fn system(&self) -> Result<Box<dyn Host + '_>, String> {
         Ok(Box::new(Kernel(&self.0)))
+    }
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
+        Ok(Box::new(System(self.0.impersonate("lookup")?)))
     }
 }
 

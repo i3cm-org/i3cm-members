@@ -33,6 +33,8 @@ struct Fake {
     caller_may: bool,
     /// Every id read with `get`, from any handle.
     reads: RefCell<Vec<String>>,
+    /// The carriers the code acted as, in order.
+    carriers: RefCell<Vec<String>>,
 }
 
 struct Sys<'a>(&'a Fake);
@@ -49,7 +51,6 @@ fn ends_of(reference: &str) -> (&'static str, &'static str) {
         "base:GroupMembership.group" => ("group", "memberships"),
         "base:GroupMembership.member" => ("member", "groupMemberships"),
         "base:Assignment.holder" => ("holder", "assignments"),
-        "base:Assignment.profile" => ("profile", "assignments"),
         other => panic!("unknown reference {other}"),
     }
 }
@@ -282,6 +283,11 @@ impl Host for Fake {
         Ok(module_rooms())
     }
     fn system(&self) -> Result<Box<dyn Host + '_>, String> {
+        self.carriers.borrow_mut().push("system".into());
+        Ok(Box::new(Sys(self)))
+    }
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
+        self.carriers.borrow_mut().push("lookup".into());
         Ok(Box::new(Sys(self)))
     }
 }
@@ -311,9 +317,12 @@ impl Host for Sys<'_> {
     fn system(&self) -> Result<Box<dyn Host + '_>, String> {
         Ok(Box::new(Sys(self.0)))
     }
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String> {
+        Ok(Box::new(Sys(self.0)))
+    }
 }
 
-/// A tenant with the module's rooms and profiles, nothing else.
+/// A tenant with the module's rooms, nothing else.
 fn tenant() -> Fake {
     let mut w = World::default();
     w.put("root", "root", json!({ ROOM: { "name": "root" } }));
@@ -325,27 +334,12 @@ fn tenant() -> Fake {
         w.put(id, "root", json!({ ROOM: { "name": name } }));
     }
     w.link("base:Room.parent", "r-deps", "r-members");
-    w.put("park", "park", json!({ ROOM: { "name": "park" } }));
-    w.put(
-        "p-head",
-        "park",
-        json!({ PROFILE: { "name": HEAD_PROFILE } }),
-    );
-    w.put(
-        "p-member",
-        "park",
-        json!({ PROFILE: { "name": MEMBER_PROFILE } }),
-    );
-    w.put(
-        "p-other",
-        "park",
-        json!({ PROFILE: { "name": "members:registrar" } }),
-    );
     Fake {
         w: RefCell::new(w),
         me: "nobody".into(),
         caller_may: true,
         reads: RefCell::new(vec![]),
+        carriers: RefCell::new(vec![]),
     }
 }
 
@@ -467,7 +461,10 @@ impl Fake {
             .iter()
             .map(|a| {
                 (
-                    self.refs(a, "profile")[0].clone(),
+                    self.attr(a, ASSIGNMENT, "profile")
+                        .as_str()
+                        .unwrap()
+                        .to_string(),
                     self.rooms_of(a)[0].clone(),
                     self.attr(a, ASSIGNMENT, "profileRooms"),
                 )

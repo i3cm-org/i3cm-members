@@ -28,7 +28,6 @@ pub const ROOM: &str = "base:Room";
 pub const GROUP: &str = "base:Group";
 pub const GROUP_MEMBERSHIP: &str = "base:GroupMembership";
 pub const ASSIGNMENT: &str = "base:Assignment";
-pub const PROFILE: &str = "base:Profile";
 
 /// The module's room for members, memberships, fee classes and departments.
 pub const MEMBERS_ROOM: &str = "members";
@@ -67,6 +66,9 @@ pub trait Host {
     fn rooms(&self) -> Result<Value, String>;
     /// A handle on the open order acting as the module's carrier `system` (profile `keeper`).
     fn system(&self) -> Result<Box<dyn Host + '_>, String>;
+    /// A handle on the open order acting as the module's carrier `lookup` (profile `lookup`),
+    /// which only reads and grants nothing.
+    fn lookup(&self) -> Result<Box<dyn Host + '_>, String>;
 }
 
 /// A module error as the kernel expects it.

@@ -59,6 +59,11 @@ fn my_membership_answers_own_data() {
     assert_eq!(out["salutation"], "Dear Adams");
     assert_eq!(out["departments"], json!(["Rowing", "Sailing"]));
     assert_eq!(
+        *f.carriers.borrow(),
+        vec!["lookup".to_string()],
+        "reads as the carrier that grants nothing"
+    );
+    assert_eq!(
         out["memberships"],
         json!([
             { "entryDate": "2019-04-01", "exitDate": "2023-12-31", "feeClass": "Youth", "annualFee": { "amount": "40.00", "currency": "EUR" } },
