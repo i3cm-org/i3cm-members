@@ -1,6 +1,6 @@
 // Entry of the module's browser code: the frame imports modules/members/members.js.
-// Two pages use it: `main` shows the caller's own member data, `setup` the fee classes and the
-// departments with their heads. Both only read; the server checks every request.
+// Two pages use it: `my-membership` shows the caller's own member data, `setup` the fee classes
+// and the departments with their heads. Both only read; the server checks every request.
 import { I3cmElement, el, fetchAll, objectHref } from "@i3cm/ui";
 
 /** One membership in the answer of `myMembership`. */

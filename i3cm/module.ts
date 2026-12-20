@@ -1,6 +1,6 @@
 import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PageDef } from "@i3cm/lib";
 
-export const module = { name: "members", requires: ["base"], version: "0.3.2", minKernel: "0.12.8" };
+export const module = { name: "members", requires: ["base"], version: "0.4.0", minKernel: "0.12.8" };
 /**
  * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
  * on from there and starts again at 0 after its last number.
@@ -117,13 +117,14 @@ export const hooks: HookDef[] = [
   { on: "upgrade", op: "upgrade" },
 ];
 /**
- * Pages beside the tree of views. `main` (work) shows a member their own data through
- * `myMembership`; `setup` (module administration) shows the fee classes and the departments with
- * their heads for the registrar. Both only read; writing happens in the views, and the server checks
- * every request either page makes.
+ * Pages beside the tree of views. `my-membership` (own settings: the person menu, from kernel 0.13
+ * a tab of "My settings") shows a member their own data through `myMembership`; `setup` (module
+ * administration) shows the fee classes and the departments with their heads for the registrar.
+ * Both only read; writing happens in the views, and the server checks every request either page
+ * makes. The module has no work page yet.
  */
 export const pages: PageDef[] = [
-  { name: "main", level: "work", title: "My membership", titleKey: "members-page-main",
+  { name: "my-membership", level: "self", title: "My membership", titleKey: "members-page-my-membership",
     requires: { profiles: ["member"] } },
   { name: "setup", level: "moduleadmin", title: "Fee classes and departments", titleKey: "members-page-setup",
     requires: { profiles: ["registrar"] } },

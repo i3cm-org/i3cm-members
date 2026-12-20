@@ -49,7 +49,7 @@ members-board--label-meetingDate = Meeting
 members-board--label-kind = Kind
 members-board--label-_none = Without date
 
-members-page-main = My membership
+members-page-my-membership = My membership
 members-page-setup = Fee classes and departments
 members-page-loading = Loading …
 members-my-not-a-member = You are not a member of the association.

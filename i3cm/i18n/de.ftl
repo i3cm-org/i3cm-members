@@ -49,7 +49,7 @@ members-board--label-meetingDate = Sitzung
 members-board--label-kind = Art
 members-board--label-_none = Ohne Datum
 
-members-page-main = Meine Mitgliedschaft
+members-page-my-membership = Meine Mitgliedschaft
 members-page-setup = Beitragsklassen und Abteilungen
 members-page-loading = Wird geladen …
 members-my-not-a-member = Sie sind kein Mitglied des Vereins.

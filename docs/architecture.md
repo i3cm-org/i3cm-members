@@ -8,7 +8,7 @@
 | Types | `i3cm/types/members.ts` | `Member`, `Membership`, `FeeClass`, `Department`, `BoardDocument` |
 | Aspects | `i3cm/aspects/members.ts` | the views `departments`, `memberships`, `feeClasses`, `board`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels in German and English |
-| UI templates | `i3cm/ui/members.html` | snippets for a member and a board document; the templates of the pages `main` and `setup` |
+| UI templates | `i3cm/ui/members.html` | snippets for a member and a board document; the templates of the pages `my-membership` and `setup` |
 | Browser code | `i3cm/ui/members.ts` | the components of the pages; they only read |
 | Icons | `i3cm/ui/icons/` | SVG icons of the types |
 | Code | `ops/` | operations and hooks as a WebAssembly component (Rust): `logic/` holds the logic and its tests, `component/` the binding to the kernel |
@@ -140,7 +140,8 @@ live in customizing modules that require both (see [developer/interfaces.md](dev
 ## Planned
 
 - Classes for states, once the colour scheme names them.
-- The page `setup` becomes reachable once the frame places pages from the server's list.
+- A work view "Members" (a page of the level `work`, named `main`) once the kernel has the short
+  form for work views (0.13).
 - Personal data: how `salutation` and `memberNumber` are blanked follows the kernel; a unique member
   number then needs a replacement value per member.
 - No package for kernel 0.11 is made from this state; the state for kernel 0.11 stays at the
