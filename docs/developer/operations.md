@@ -102,6 +102,7 @@ Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable
 
 | Error | Status | When |
 |---|---|---|
+| `members.no_parameters` | 400 | parameters were given (since 0.3.2; before, they were ignored) |
 | `members.not_allowed` | 422 | the caller may not create departments in the room `members` |
 
 ## `myMembership`

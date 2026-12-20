@@ -129,6 +129,20 @@ pub(crate) fn param<'a>(params: &'a Value, key: &str) -> Option<&'a str> {
     params[key].as_str().filter(|s| !s.is_empty())
 }
 
+/// Operations without parameters refuse any (a non-empty object): `members.no_parameters`.
+pub(crate) fn no_parameters(params: &Value, hint: &str) -> Result<(), String> {
+    if params.as_object().is_some_and(|p| !p.is_empty()) {
+        return Err(error(
+            "members.no_parameters",
+            400,
+            "the operation takes no parameters",
+            hint,
+            json!({}),
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn text(attrs: &Map<String, Value>, key: &str) -> Value {
     attrs.get(key).cloned().unwrap_or(Value::Null)
 }
