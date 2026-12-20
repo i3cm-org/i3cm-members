@@ -57,7 +57,7 @@ and departments have heads. The board has its own documents in a room of its own
 the domain: the board reads and writes the board documents, a department head reads the members of
 the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires kernel 0.12.6 or later and only the module `base`; it uses assignments as
+The module requires kernel 0.12.8 or later and only the module `base`; it uses assignments as
 objects, placement rules, `assign` on profiles, rights without a room, pages, default views and
 icons, which that kernel has. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
@@ -119,7 +119,7 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The module needs kernel 0.12.6 or later (`minKernel`). Its server lists the pages a caller may see
+The module needs kernel 0.12.8 or later (`minKernel`). Its server lists the pages a caller may see
 (`GET /v1/ui/pages`). The frame of 0.12.6 does not read that list yet: it shows a header button
 for each page template of a module and opens the module's first template, here `main`. `setup` is
 therefore not reachable in that frame; its button opens `main` as well.
@@ -164,6 +164,12 @@ their departments. A second run changes nothing. Then, by hand:
    accounts were created while the module was not active.
 
 See [setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-012-and-members-030).
+
+**Changes in 0.3.1.** The module needs kernel 0.12.8 or later, and its code is built against the
+kernel's interface of that version. The registrar may call `syncAccounts` again (0.3.0 refused them
+with `members.not_allowed`, because they read no room). Several departments, or a department and
+its heads one by one, can be created in one order (0.3.0 failed with `order.duplicate_ref`). No
+data changes; the `upgrade` hook writes nothing new.
 
 ## Documentation
 

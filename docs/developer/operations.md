@@ -9,7 +9,10 @@ Every hook acts as the module's account `system` (profile `keeper`) and brings r
 group memberships and assignments to a target state. It writes only what differs, in one call of
 the order, so a second run writes nothing and the order in which the hooks of one order run does
 not matter. What a hook writes belongs to the order that triggered it: if the hook fails, the whole
-order is refused.
+order is refused. The local names a hook gives the objects it creates are made from ids (the
+department, the group and the person), because the kernel keeps one set of local names for an
+order and the orders of its hooks: so one order may create several departments, or link several
+heads one by one, and each run of a hook names its objects apart.
 
 ## What the module keeps
 
@@ -83,8 +86,12 @@ assignment and heads. It is a repair tool, for instance after accounts were crea
 was not active; in the normal case the hooks keep the groups current.
 
 Only a caller who may create departments in the room `members` may call it, that is the registrar,
-and only as a person (`humanOnly`): it grants through the module's account, so an agent a person
-invited gets `operation.human_only` (409), as do drones and carriers.
+and only as a person (`humanOnly`). The registrar reads no room, not even `members`; the module asks
+the kernel whether the caller may create a department there, which kernel 0.12.8 answers also for a
+room the caller cannot read (interface `i3cm:module@0.10.0` or later; before 0.3.1 the module was
+built against an earlier interface, and the registrar got `members.not_allowed`). It is
+`humanOnly`: it grants through the module's account, so an agent a person invited gets `operation.human_only` (409), as do drones and carriers.
+
 Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable": [...]}`
 (person ids; `unreadable` as described above).
 
