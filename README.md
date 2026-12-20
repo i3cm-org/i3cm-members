@@ -171,9 +171,10 @@ together with its heads, can be created in one order (0.3.0 failed with `order.d
 data changes: the `upgrade` hook finds everything in place and writes nothing.
 
 **Changes in 0.3.2.** `syncAccounts` refuses parameters with `members.no_parameters` (400), as
-`myMembership` does; 0.3.1 ignored them. Both accept only no body or an empty object and refuse
-any other value, also a string, number or array (`myMembership` let those through before). The CI checks that `ops/wit/module.wit` is the interface
-file of the kernel named by `minKernel`. No data changes: the `upgrade` hook finds everything in
+`myMembership` does; 0.3.1 ignored them. Both accept only an empty body, `null` or an empty
+object and refuse anything else, also a string, a number or an array (`myMembership` refused
+only a non-empty object before). The CI checks that `ops/wit/module.wit` is the interface file
+of the kernel named by `minKernel`. No data changes: the `upgrade` hook finds everything in
 place and writes nothing.
 
 ## Documentation
