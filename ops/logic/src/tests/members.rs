@@ -154,8 +154,17 @@ fn sync_accounts_needs_the_registrar() {
 fn sync_accounts_takes_no_parameters() {
     let f = tenant();
     f.person("a", "Adams", true, true);
-    let e = sync_accounts(&f, &json!({ "id": "a" })).unwrap_err();
-    assert_eq!(error_id(&e), "members.no_parameters");
+    for params in [
+        json!({ "id": "a" }),
+        json!("a"),
+        json!(["a"]),
+        json!([]),
+        json!(1),
+        json!(true),
+    ] {
+        let e = sync_accounts(&f, &params).unwrap_err();
+        assert_eq!(error_id(&e), "members.no_parameters", "{params}");
+    }
     assert_eq!(f.order_count(), 0);
     // an empty object and no body at all are no parameters
     sync_accounts(&f, &json!({})).unwrap();

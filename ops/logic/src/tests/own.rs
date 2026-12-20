@@ -91,8 +91,10 @@ fn my_membership_refuses_a_person_who_is_no_member() {
 #[test]
 fn my_membership_takes_no_id() {
     let f = club();
-    let e = my_membership(&f, &json!({ "id": "b" })).unwrap_err();
-    assert_eq!(error_id(&e), "members.no_parameters");
+    for params in [json!({ "id": "b" }), json!("b"), json!(["b"]), json!(0)] {
+        let e = my_membership(&f, &params).unwrap_err();
+        assert_eq!(error_id(&e), "members.no_parameters", "{params}");
+    }
 }
 
 #[test]

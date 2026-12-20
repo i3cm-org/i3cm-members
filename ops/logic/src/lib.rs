@@ -129,9 +129,11 @@ pub(crate) fn param<'a>(params: &'a Value, key: &str) -> Option<&'a str> {
     params[key].as_str().filter(|s| !s.is_empty())
 }
 
-/// Operations without parameters refuse any (a non-empty object): `members.no_parameters`.
+/// Operations without parameters accept only none (null) or an empty object and refuse anything
+/// else, also a string, number, boolean or array: `members.no_parameters`.
 pub(crate) fn no_parameters(params: &Value, hint: &str) -> Result<(), String> {
-    if params.as_object().is_some_and(|p| !p.is_empty()) {
+    let none = params.is_null() || params.as_object().is_some_and(|p| p.is_empty());
+    if !none {
         return Err(error(
             "members.no_parameters",
             400,
