@@ -36,10 +36,9 @@ Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
 | `setup` | `moduleadmin` | profile `registrar` | `<members-setup>` | the lists of `members:FeeClass` and `members:Department`, and the end `heads` of each department |
 
 Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
-changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`). The frame of
-kernel 0.12.6 does not read that list yet: it shows a header button for each page template and
-opens the module's first template, so both buttons open `main`, and `setup` is not reachable there.
-`main` comes first in the template file for this reason.
+changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`), and the
+kernel's frame places them by level: `main` as a button in the header, `setup` under
+**Administration** in the tree.
 
 ## Icons
 
@@ -74,7 +73,7 @@ the kernel allows for icons, no references outside the file, and as colour only 
 
 `color = { start: 3 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
 tenant's scheme. Templates and icons carry no fixed colour values. The templates mark no classes
-for states: the colour scheme of kernel 0.12.6 names none yet.
+for states: the kernel's colour scheme names none yet.
 
-Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later
-(`minKernel` in `i3cm/module.ts`).
+Pages, default views, icons, icon weights and the colour start number are in the kernel from
+0.12.6; the module needs 0.12.8 (`minKernel` in `i3cm/module.ts`).

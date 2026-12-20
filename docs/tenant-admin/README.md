@@ -100,9 +100,9 @@ Beside the views, the module declares two pages. The server lists each to whoeve
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-The frame of kernel 0.12.6 does not read the list yet. It shows a button in the header for each
-page of the module to everyone who uses the system, and each button opens "My membership"; a caller
-who is no member sees a note there. "Fee classes and departments" is not reachable in that frame.
+The kernel's frame places the pages by level: "My membership" as a button in the header, "Fee
+classes and departments" under **Administration** in the tree. Tenant administrators are listed
+both pages.
 The generic page for profiles the kernel plans, not in its frame yet, is to offer
 `members:registrar`, `members:reader` and `members:board`.
 

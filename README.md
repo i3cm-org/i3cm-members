@@ -119,10 +119,9 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The module needs kernel 0.12.8 or later (`minKernel`). Its server lists the pages a caller may see
-(`GET /v1/ui/pages`). The frame of 0.12.6 does not read that list yet: it shows a header button
-for each page template of a module and opens the module's first template, here `main`. `setup` is
-therefore not reachable in that frame; its button opens `main` as well.
+The module needs kernel 0.12.8 or later (`minKernel`). The server lists the pages a caller may see
+(`GET /v1/ui/pages`), and the kernel's frame places them by level: `main` as a button in the
+header, `setup` under **Administration** in the tree. Tenant administrators are listed both pages.
 
 The kernel plans generic pages per module (`profiles`, `module`); its frame does not list them yet.
 Its page for profiles is to offer only the profiles assigned to persons: `registrar`, `reader` and
@@ -167,9 +166,9 @@ See [setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-
 
 **Changes in 0.3.1.** The module needs kernel 0.12.8 or later, and its code is built against the
 kernel's interface of that version. The registrar may call `syncAccounts` again (0.3.0 refused them
-with `members.not_allowed`, because they read no room). Several departments, or a department and
-its heads one by one, can be created in one order (0.3.0 failed with `order.duplicate_ref`). No
-data changes; the `upgrade` hook writes nothing new.
+with `members.not_allowed`, because they read no room). Several departments, or a department
+together with its heads, can be created in one order (0.3.0 failed with `order.duplicate_ref`). No
+data changes: the `upgrade` hook finds everything in place and writes nothing.
 
 ## Documentation
 

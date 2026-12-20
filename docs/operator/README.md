@@ -43,8 +43,8 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 The package holds the browser code of the pages (`ui/members/`) and the checked icons of
 `i3cm/ui/icons/` (`ui/members/icons/`, served under `/v1/ui/modules/members/icons/`). The module needs
 kernel 0.12.8 or later (`minKernel`); an older kernel refuses to install the package
-(`module.kernel_too_old`). The server lists the pages (`GET /v1/ui/pages`); the frame of 0.12.6 does
-not read that list yet and opens the module's first page template, `main`.
+(`module.kernel_too_old`). The server lists the pages (`GET /v1/ui/pages`) and the frame places
+them by level.
 
 `<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
 version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.

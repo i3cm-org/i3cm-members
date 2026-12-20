@@ -409,3 +409,21 @@ fn the_test_kernel_refuses_a_local_name_used_twice_in_one_order() {
     f.order(&create).unwrap();
     f.order(&create).unwrap();
 }
+
+#[test]
+fn a_head_linked_unlinked_and_linked_again_in_one_order_repeats_a_name() {
+    // the limit of names made from ids: the membership is created twice with the same name; the
+    // kernel refuses the order until it keeps local names per call of `order`
+    let f = with_heads();
+    f.department("d1", "Rowing", &[]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    let e = f.in_one_order(|| {
+        f.link("members:Department.heads", "d1", "h1");
+        sync_heads(&f, &hook("d1", "link")).unwrap();
+        f.unlink("members:Department.heads", "d1", "h1");
+        sync_heads(&f, &hook("d1", "unlink")).unwrap();
+        f.link("members:Department.heads", "d1", "h1");
+        sync_heads(&f, &hook("d1", "link")).unwrap_err()
+    });
+    assert_eq!(error_id(&e), "order.duplicate_ref");
+}

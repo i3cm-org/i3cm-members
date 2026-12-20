@@ -3,6 +3,7 @@
 - Status: accepted; point 4 amended by [0013](0013-types-bring-a-default-view.md)
 - Note (2026-12-16): on kernel 0.12.6 the server lists both pages; its frame does not read that
   list yet, shows a header button per page template and opens the first template, `main`.
+- Note (2026-12-20): from kernel 0.12.7 the frame reads the list and places the pages by level.
 - Date: 2026-12-08
 
 ## Context

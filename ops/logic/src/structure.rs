@@ -55,7 +55,11 @@ pub struct Plan {
 /// The kernel keeps one set of local names for a whole order, the orders of its hooks included, so
 /// a hook that runs twice in one order (two departments created in one order, or a department and
 /// its heads) must not reuse a name. A name made from ids differs between the objects of one order.
-/// Once the kernel keeps local names per call of `order`, a counter per plan is enough again.
+///
+/// Limit: an object created, deleted and created again in one order gets the same name twice, for
+/// example a head linked, unlinked and linked again; the kernel then refuses the order with
+/// `order.duplicate_ref`. Once the kernel keeps local names per call of `order`, a counter per plan
+/// is enough again and the limit goes.
 fn local_name(kind: &str, key: &str) -> String {
     format!("{kind}:{key}")
 }
