@@ -1,6 +1,7 @@
 # 0012 — Pages only read; views name the icons, types carry the weight
 
-- Status: accepted; point 4 amended by [0013](0013-types-bring-a-default-view.md)
+- Status: accepted; point 4 amended by [0013](0013-types-bring-a-default-view.md), point 1 by
+  [0015](0015-my-membership-is-a-settings-page.md)
 - Note (2026-12-16): on kernel 0.12.6 the server lists both pages; its frame does not read that
   list yet, shows a header button per page template and opens the first template, `main`.
 - Note (2026-12-20): from kernel 0.12.7 the frame reads the list and places the pages by level.

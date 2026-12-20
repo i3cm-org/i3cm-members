@@ -94,15 +94,17 @@ The kernel does not carry over assignments of profiles that had a condition. For
 Beside the views, the module declares two pages. The server lists each to whoever may see it
 (`GET /v1/ui/pages`):
 
-- **My membership** (`main`, work): for holders of `members:member`, that is every member with an
-  account. It shows the member's own data.
+- **My membership** (`my-membership`, own settings): for holders of `members:member`, that is every
+  member with an account. It shows the member's own data.
 - **Fee classes and departments** (`setup`, module administration): for holders of
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-The kernel's frame places the pages by level: "My membership" as a button in the header, "Fee
-classes and departments" under **Administration** in the tree. Tenant administrators are listed
-both pages.
+The kernel's frame places the pages by level: "My membership" in the person menu (from kernel 0.13
+a tab of "My settings"), "Fee classes and departments" under **Administration** in the tree.
+Tenant administrators are listed both pages. Up to version 0.3 "My membership" was the work page
+`main`, a button in the header; links to it (`#p=members`, `#p=members/main`) now show "This page
+is not available.".
 The generic page for profiles the kernel plans, not in its frame yet, is to offer
 `members:registrar`, `members:reader` and `members:board`.
 

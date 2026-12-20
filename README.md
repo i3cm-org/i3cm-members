@@ -116,12 +116,15 @@ for one level of the kernel's frame; both only read, and the server checks every
 
 | Page | Level | Shown to | Content |
 |---|---|---|---|
-| `main` ("My membership") | work | holders of `members:member` | the caller's own data from `myMembership` |
+| `my-membership` ("My membership") | own settings | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
 The module needs kernel 0.12.8 or later (`minKernel`). The server lists the pages a caller may see
-(`GET /v1/ui/pages`), and the kernel's frame places them by level: `main` as a button in the
-header, `setup` under **Administration** in the tree. Tenant administrators are listed both pages.
+(`GET /v1/ui/pages`), and the kernel's frame places them by level: `my-membership` in the person
+menu (from kernel 0.13 a tab of "My settings"), `setup` under **Administration** in the tree.
+Tenant administrators are listed both pages. Seeing one's own membership is no activity, so it is a
+page of one's own settings, not a work page; the module has no work page until the kernel's short
+form for a work view comes ([decision 0015](docs/decisions/0015-my-membership-is-a-settings-page.md)).
 
 The kernel plans generic pages per module (`profiles`, `module`); its frame does not list them yet.
 Its page for profiles is to offer only the profiles assigned to persons: `registrar`, `reader` and
@@ -176,6 +179,12 @@ object and refuse anything else, also a string, a number or an array (`myMembers
 only a non-empty object before). The CI checks that `ops/wit/module.wit` is the interface file
 of the kernel named by `minKernel`. No data changes: the `upgrade` hook finds everything in
 place and writes nothing.
+
+**Changes in 0.4.0.** The page "My membership" is a page of one's own settings (level `self`)
+named `my-membership`; it was the work page `main`. The frame shows it in the person menu instead
+of the header. Links to `#p=members` or `#p=members/main` show "This page is not available."; the
+new address is `#p=members/my-membership`. No data and no rights change: the `upgrade` hook finds
+everything in place and writes nothing.
 
 ## Documentation
 

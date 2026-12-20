@@ -19,7 +19,7 @@ they lead and their members, without memberships: the tabs `memberships` are emp
 |---|---|
 | `departments` / `members:Member` | the member number |
 | `board` / `members:BoardDocument` | kind and meeting date |
-| page `main` | the component `<members-my-membership>` |
+| page `my-membership` | the component `<members-my-membership>` |
 | page `setup` | the component `<members-setup>` |
 
 The module has no buttons.
@@ -32,13 +32,16 @@ Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
 
 | Page | Level | `requires` | Component | Reads |
 |---|---|---|---|---|
-| `main` | `work` | profile `member` | `<members-my-membership>` | `POST /v1/modules/members/ops/myMembership`; a caller without the member part gets a note instead of `members.not_a_member` |
+| `my-membership` | `self` | profile `member` | `<members-my-membership>` | `POST /v1/modules/members/ops/myMembership`; a caller without the member part gets a note instead of `members.not_a_member` |
 | `setup` | `moduleadmin` | profile `registrar` | `<members-setup>` | the lists of `members:FeeClass` and `members:Department`, and the end `heads` of each department |
 
 Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
 changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`), and the
-kernel's frame places them by level: `main` as a button in the header, `setup` under
-**Administration** in the tree.
+kernel's frame places them by level: `my-membership` in the person menu (from kernel 0.13 a tab of
+"My settings"), `setup` under **Administration** in the tree. The module declares no work page and
+so no `main`: the name stays free for the work view "Members" planned with the kernel's short form
+for work views (0.13), which `#p=members` will then open
+([decision 0015](../decisions/0015-my-membership-is-a-settings-page.md)).
 
 ## Icons
 
