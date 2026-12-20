@@ -16,15 +16,10 @@ fn not_a_member() -> String {
 /// the carrier `lookup`, which only reads. Only the caller's own person (`me`) is read; it takes no id, so nobody reads
 /// another member's data through it. Writes nothing.
 pub fn my_membership(host: &dyn Host, params: &Value) -> Result<Value, String> {
-    if params.as_object().is_some_and(|p| !p.is_empty()) {
-        return Err(error(
-            "members.no_parameters",
-            400,
-            "the operation takes no parameters",
-            "Call it without parameters; it answers with your own data.",
-            json!({}),
-        ));
-    }
+    no_parameters(
+        params,
+        "Call it without parameters; it answers with your own data.",
+    )?;
     let me = host.me();
     let sys = host.lookup()?;
     let Ok(view) = sys.get(&me) else {

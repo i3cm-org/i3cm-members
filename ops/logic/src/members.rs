@@ -89,8 +89,13 @@ pub fn reconcile_all(host: &dyn Host) -> Result<Outcome, String> {
 /// Operation `syncAccounts` (no parameters): rebuilds every group of the module, as the carrier.
 /// A repair tool; the hooks keep the groups current. Only who may create departments in the room
 /// `members` may call it; the registrar may, though they cannot read the room itself. Answers
-/// `{added, removed, withoutAccount, unreadable}`.
-pub fn sync_accounts(host: &dyn Host, _params: &Value) -> Result<Value, String> {
+/// `{added, removed, withoutAccount, unreadable}`. Parameters are refused
+/// (`members.no_parameters`), as `myMembership` refuses them.
+pub fn sync_accounts(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    no_parameters(
+        params,
+        "Call it without parameters; it rebuilds every group.",
+    )?;
     let room = room_id(host, MEMBERS_ROOM)?;
     if !host.may(&room, &format!("create@{DEPARTMENT}"))? {
         return Err(error(

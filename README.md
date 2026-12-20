@@ -170,6 +170,13 @@ with `members.not_allowed`, because they read no room). Several departments, or 
 together with its heads, can be created in one order (0.3.0 failed with `order.duplicate_ref`). No
 data changes: the `upgrade` hook finds everything in place and writes nothing.
 
+**Changes in 0.3.2.** `syncAccounts` refuses parameters with `members.no_parameters` (400), as
+`myMembership` does; 0.3.1 ignored them. Both accept only an empty body, `null` or an empty
+object and refuse anything else, also a string, a number or an array (`myMembership` refused
+only a non-empty object before). The CI checks that `ops/wit/module.wit` is the interface file
+of the kernel named by `minKernel`. No data changes: the `upgrade` hook finds everything in
+place and writes nothing.
+
 ## Documentation
 
 The reference documentation is in [docs/](docs/README.md):

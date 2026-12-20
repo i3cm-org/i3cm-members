@@ -27,7 +27,11 @@ the tests, the WebAssembly build and the type check against the kernel on every 
 shared workflows of i3cm-org.
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line; it is not edited here.
+first line; it is not edited here. The CI's lint step (`.github/check-wit.sh`) fails unless the
+workflow's `kernel-ref` is `v<minKernel>`, the kernel checkout is at that tag, the copy's header
+comment names that tag, and the copy from its `package` line on equals `wit/module.wit` of the
+kernel at that tag. When `minKernel` rises, update the copy, its header comment and `kernel-ref`
+together.
 
 ## Package
 
@@ -81,7 +85,7 @@ in the order that brings the version into the tenant:
   room, group and the assignment of `members:department-head`, and puts heads and members with an
   account into their groups. The kernel's placement rules then place the members into the rooms of
   their departments. A second run changes nothing.
-- From 0.3.0 to 0.3.1 it finds everything in place and writes nothing.
+- From 0.3.0 or 0.3.1 to a later 0.3 version it finds everything in place and writes nothing.
 - It runs in one go per tenant, within the kernel's 10-second deadline for module code. If it fails
   (for example because the deadline is exceeded in a very large tenant), the kernel leaves the
   module's sync of that tenant undone and retries it; until it has run, the module's operations

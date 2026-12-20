@@ -102,6 +102,7 @@ Answer: `{"added": [...], "removed": [...], "withoutAccount": [...], "unreadable
 
 | Error | Status | When |
 |---|---|---|
+| `members.no_parameters` | 400 | the body is anything but empty, `null` or an empty object (since 0.3.2; before, any body was ignored) |
 | `members.not_allowed` | 422 | the caller may not create departments in the room `members` |
 
 ## `myMembership`
@@ -130,7 +131,7 @@ Departments are sorted by name, memberships by entry date.
 | Error | Status | When |
 |---|---|---|
 | `members.not_a_member` | 404 | the caller's person does not carry `members:Member` |
-| `members.no_parameters` | 400 | parameters were given |
+| `members.no_parameters` | 400 | the body is anything but empty, `null` or an empty object (before 0.3.2, only a non-empty object was refused) |
 
 ## `upgrade`
 
