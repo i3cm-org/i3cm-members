@@ -3,7 +3,7 @@
 
 use super::*;
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod departments;
 mod members;
@@ -24,13 +24,23 @@ struct World {
     hidden: Vec<String>,
     /// Every call of `order`, from any handle.
     orders: Vec<Value>,
+    /// The local names used so far in the open order.
+    order_names: BTreeSet<String>,
+    /// Several calls of `order` belong to one order (see [`Fake::in_one_order`]); otherwise each
+    /// call is an order of its own.
+    one_order: bool,
 }
 
 /// The kernel as the caller sees it; `Sys` is the same kernel as the carrier.
 struct Fake {
     w: RefCell<World>,
     me: String,
+    /// May the caller create departments in the room `members`?
     caller_may: bool,
+    /// The rooms the caller reads; none by default, as the registrar.
+    caller_reads: Vec<String>,
+    /// Every question asked through `may` by the caller, as `(id, art)`.
+    asked: RefCell<Vec<(String, String)>>,
     /// Every id read with `get`, from any handle.
     reads: RefCell<Vec<String>>,
     /// The carriers the code acted as, in order.
@@ -159,6 +169,23 @@ impl World {
 
     fn apply(&mut self, ops: &Value) -> Result<Value, String> {
         self.orders.push(ops.clone());
+        // as the kernel: a local name is used once in an order, the orders of its hooks included
+        if !self.one_order {
+            self.order_names.clear();
+        }
+        for op in ops.as_array().expect("ops as array") {
+            if let Some(r) = op["ref"].as_str()
+                && !self.order_names.insert(r.to_string())
+            {
+                return Err(error(
+                    "order.duplicate_ref",
+                    400,
+                    "local reference used twice",
+                    "",
+                    json!({ "ref": r }),
+                ));
+            }
+        }
         let mut local: BTreeMap<String, String> = BTreeMap::new();
         let resolve = |local: &BTreeMap<String, String>, s: &str| -> String {
             local.get(s).cloned().unwrap_or_else(|| s.to_string())
@@ -273,8 +300,17 @@ impl Host for Fake {
     fn order(&self, ops: &Value) -> Result<Value, String> {
         self.w.borrow_mut().apply(ops)
     }
-    fn may(&self, _id: &str, _art: &str) -> Result<bool, String> {
-        Ok(self.caller_may)
+    /// As the kernel answers the caller: `create@ns:Type` on a room says whether an object of
+    /// the type may be created in it, also when the caller cannot read the room; any other
+    /// question on an object the caller cannot read answers `false`.
+    fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+        self.asked.borrow_mut().push((id.into(), art.into()));
+        if art.starts_with("create@") && self.w.borrow().has(id, ROOM) {
+            return Ok(self.caller_may
+                && id == "r-members"
+                && art == format!("create@{DEPARTMENT}"));
+        }
+        Ok(self.caller_may && self.caller_reads.iter().any(|r| r == id))
     }
     fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
         Ok(self.w.borrow().query(t, filter))
@@ -438,12 +474,23 @@ fn tenant() -> Fake {
         w: RefCell::new(w),
         me: "nobody".into(),
         caller_may: true,
+        caller_reads: vec![],
+        asked: RefCell::new(vec![]),
         reads: RefCell::new(vec![]),
         carriers: RefCell::new(vec![]),
     }
 }
 
 impl Fake {
+    /// Run `f` as the hooks of one order: the calls of `order` in it share the order's local names.
+    fn in_one_order<T>(&self, f: impl FnOnce() -> T) -> T {
+        self.w.borrow_mut().one_order = true;
+        self.w.borrow_mut().order_names.clear();
+        let out = f();
+        self.w.borrow_mut().one_order = false;
+        out
+    }
+
     /// A person in the room `members`, optionally a member and with an account.
     fn person(&self, id: &str, last: &str, member: bool, account: bool) {
         let mut types = json!({ PERSON: { "lastName": last, "firstName": "Alex" } });

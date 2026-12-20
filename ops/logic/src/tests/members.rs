@@ -151,6 +151,34 @@ fn sync_accounts_needs_the_registrar() {
 }
 
 #[test]
+fn sync_accounts_lets_a_registrar_who_reads_no_room() {
+    // the registrar reads no room, not even `members`; the question is whether they may create
+    // departments there, which the kernel answers on a room the caller cannot read
+    let f = tenant();
+    assert!(f.caller_reads.is_empty());
+    f.person("a", "Adams", true, true);
+    let out = sync_accounts(&f, &json!({})).unwrap();
+    assert_eq!(out["added"], json!(["a"]));
+    assert_eq!(
+        *f.asked.borrow(),
+        vec![("r-members".to_string(), format!("create@{DEPARTMENT}"))],
+        "one question, on the room, about creating departments"
+    );
+}
+
+#[test]
+fn two_members_in_one_order() {
+    let f = tenant();
+    f.person("a", "Adams", true, true);
+    f.person("b", "Baker", true, true);
+    f.in_one_order(|| {
+        sync_members(&f, &member_hook("a", "create")).unwrap();
+        sync_members(&f, &member_hook("b", "create")).unwrap();
+    });
+    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["a", "b"]);
+}
+
+#[test]
 fn sync_accounts_rebuilds_every_group() {
     let f = tenant();
     f.person("a", "Adams", true, true);

@@ -45,19 +45,30 @@ impl Outcome {
 #[derive(Default)]
 pub struct Plan {
     ops: Vec<Value>,
-    refs: usize,
     pub outcome: Outcome,
 }
 
-impl Plan {
-    fn fresh(&mut self, kind: &str) -> String {
-        self.refs += 1;
-        format!("{kind}{}", self.refs)
-    }
+/// The local name of an object a hook creates, from what the object is (`kind`) and what makes it
+/// unique (`key`: the department of a room, the name of a group, the group and person of a
+/// membership, the group and profile of an assignment).
+///
+/// The kernel keeps one set of local names for a whole order, the orders of its hooks included, so
+/// a hook that runs twice in one order (two departments created in one order, or a department and
+/// its heads) must not reuse a name. A name made from ids differs between the objects of one order.
+///
+/// Limit: an object created, deleted and created again in one order gets the same name twice, for
+/// example a head linked, unlinked and linked again; the kernel then refuses the order with
+/// `order.duplicate_ref`. Once the kernel keeps local names per call of `order`, a counter per plan
+/// is enough again and the limit goes.
+fn local_name(kind: &str, key: &str) -> String {
+    format!("{kind}:{key}")
+}
 
-    /// Create an object of type `t` in `room` (an id, a local name or a room of the module).
-    fn create(&mut self, kind: &str, room: &str, t: &str, attrs: Value) -> String {
-        let r = self.fresh(kind);
+impl Plan {
+    /// Create an object of type `t` in `room` (an id, a local name or a room of the module); `key`
+    /// makes its local name unique within the order (see [`local_name`]).
+    fn create(&mut self, kind: &str, key: &str, room: &str, t: &str, attrs: Value) -> String {
+        let r = local_name(kind, key);
         self.ops
             .push(json!({ "op": "create", "ref": r, "room": room, "types": { t: attrs } }));
         r
@@ -268,7 +279,7 @@ fn ensure_group(
             })
         }
         None => {
-            let group = plan.create("group", room, GROUP, json!({ "name": name }));
+            let group = plan.create("group", name, room, GROUP, json!({ "name": name }));
             assign(plan, room, &group, profile);
             Ok(GroupState {
                 group,
@@ -283,6 +294,7 @@ fn ensure_group(
 fn assign(plan: &mut Plan, room: &str, group: &str, profile: &str) {
     let a = plan.create(
         "assignment",
+        &format!("{group}:{profile}"),
         room,
         ASSIGNMENT,
         json!({ "profile": profile, "profileRooms": false }),
@@ -316,7 +328,7 @@ pub fn ensure_department(
         None => {
             let parent = room_id(host, DEPARTMENTS_ROOM)?;
             let name = d.get("name").cloned().unwrap_or(Value::Null);
-            let room = plan.create("room", &parent, ROOM, json!({ "name": name }));
+            let room = plan.create("room", department, &parent, ROOM, json!({ "name": name }));
             plan.link("members:Department.room", department, &room);
             room
         }
@@ -398,7 +410,13 @@ pub fn sync_group(
             continue;
         }
         kept.push(person);
-        let m = plan.create("membership", &state.room, GROUP_MEMBERSHIP, json!({}));
+        let m = plan.create(
+            "membership",
+            &format!("{}:{person}", state.group),
+            &state.room,
+            GROUP_MEMBERSHIP,
+            json!({}),
+        );
         plan.link("base:GroupMembership.group", &m, &state.group);
         plan.link("base:GroupMembership.member", &m, person);
         plan.outcome.added.push(person.clone());

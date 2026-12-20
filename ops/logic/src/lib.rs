@@ -57,7 +57,9 @@ pub trait Host {
     fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String>;
     /// Apply operations in the open order; answers `{local name: id}`.
     fn order(&self, ops: &Value) -> Result<Value, String>;
-    /// May the identity do `art` on the object now?
+    /// May the identity do `art` on the object now? `create@ns:Type` on a room: may an object of
+    /// the type be created in it, also when the identity cannot read the room (kernel interface
+    /// 0.10 or later; built against an earlier one, the answer is `false` for such a room).
     fn may(&self, id: &str, art: &str) -> Result<bool, String>;
     /// `{"where"?, "after"?, "limit"?}` answers `{"items": [...], "next": id | null}`;
     /// `{"equals": {…}}` answers an array.

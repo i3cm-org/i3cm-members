@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`) and the module
+- An i3cm instance with kernel 0.12.8 or later (`minKernel` in `i3cm/module.ts`) and the module
   `base`; an older kernel refuses to install the package (`module.kernel_too_old`).
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component.
@@ -14,7 +14,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `members-logic` | the operations and hooks in plain Rust, written against a small `Host` trait and tested against a kernel in memory |
-| `members-ops` | the component for the kernel's WIT world `i3cm:module@0.8.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `members-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops
@@ -42,9 +42,9 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 
 The package holds the browser code of the pages (`ui/members/`) and the checked icons of
 `i3cm/ui/icons/` (`ui/members/icons/`, served under `/v1/ui/modules/members/icons/`). The module needs
-kernel 0.12.6 or later (`minKernel`); an older kernel refuses to install the package
-(`module.kernel_too_old`). The server lists the pages (`GET /v1/ui/pages`); the frame of 0.12.6 does
-not read that list yet and opens the module's first page template, `main`.
+kernel 0.12.8 or later (`minKernel`); an older kernel refuses to install the package
+(`module.kernel_too_old`). The server lists the pages (`GET /v1/ui/pages`) and the frame places
+them by level.
 
 `<version>` is the module's version, the same as `module.version` in `i3cm/module.ts` and the
 version of the Cargo workspace; the kernel runs the module's `upgrade` hook when it rises.
@@ -81,6 +81,7 @@ in the order that brings the version into the tenant:
   room, group and the assignment of `members:department-head`, and puts heads and members with an
   account into their groups. The kernel's placement rules then place the members into the rooms of
   their departments. A second run changes nothing.
+- From 0.3.0 to 0.3.1 it finds everything in place and writes nothing.
 - It runs in one go per tenant, within the kernel's 10-second deadline for module code. If it fails
   (for example because the deadline is exceeded in a very large tenant), the kernel leaves the
   module's sync of that tenant undone and retries it; until it has run, the module's operations
