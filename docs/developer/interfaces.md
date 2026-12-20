@@ -37,6 +37,7 @@ it), and `members` stays unchanged.
 
 The type names, attribute names, reference ends (`members`, `memberships`, `headOfDepartments`,
 `room`, `department`), filter names (except `@anyDepartment`, which is internal to a hook), profile
-names, operation names, page names (`my-membership`, `setup`; `main` up to 0.3) and the group names
-`members:members` and `members:department:<id>` are the module's interface: modules that require
-`members` depend on them. Until version 1.0 they may still change (see the notice in the README).
+names, operation names, page names (`my-membership`, `setup`; `main` up to 0.3.2) and the group
+names `members:members` and `members:department:<id>` are the module's interface: modules that
+require `members` depend on them. Until version 1.0 they may still change (see the notice in the
+README).

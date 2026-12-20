@@ -121,10 +121,11 @@ for one level of the kernel's frame; both only read, and the server checks every
 
 The module needs kernel 0.12.8 or later (`minKernel`). The server lists the pages a caller may see
 (`GET /v1/ui/pages`), and the kernel's frame places them by level: `my-membership` in the person
-menu (from kernel 0.13 a tab of "My settings"), `setup` under **Administration** in the tree.
-Tenant administrators are listed both pages. Seeing one's own membership is no activity, so it is a
-page of one's own settings, not a work page; the module has no work page until the kernel's short
-form for a work view comes ([decision 0015](docs/decisions/0015-my-membership-is-a-settings-page.md)).
+menu (from kernel 0.13 a tab of "My settings"), `setup` under **Administration** in the tree. The
+server lists both pages for tenant administrators too. Seeing one's own membership is no activity,
+so it is a page of one's own settings, not a work page; the module has no work page until the
+kernel's short form for a work view comes
+([decision 0015](docs/decisions/0015-my-membership-is-a-settings-page.md)).
 
 The kernel plans generic pages per module (`profiles`, `module`); its frame does not list them yet.
 Its page for profiles is to offer only the profiles assigned to persons: `registrar`, `reader` and
