@@ -76,7 +76,12 @@ named; `syncAccounts` adds them once the account can read them.
 - **`syncAccount`**, after `base:PersonAccount` is created or deleted on a person: for this person,
   the group `members:members` if it is a member, and the groups of all departments it heads. A
   person the module's account cannot read, or one that is neither member nor head, is passed over
-  without an error. Like `syncMembers`, it reads only the person's own group memberships.
+  without an error. Like `syncMembers`, it reads only the person's own group memberships, with one
+  exception: once the account is gone, the person no longer shows them, so the hook reads all
+  memberships of the group `members:members` and of the groups of the departments the person heads. In
+  a very large association this can exceed the kernel's deadline for hooks; then delete the
+  person's group memberships first. Memberships in groups of others are not the module's: the kernel
+  refuses to take the account away until they are ended (`reference.type_lost`).
 
 Hook answers are `{added, removed, withoutAccount, unreadable}` with person ids, and under
 `unreadable` the ids described above. The exception is

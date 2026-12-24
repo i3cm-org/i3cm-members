@@ -196,6 +196,10 @@ change.
 as before; no data and no rights change. Creating departments creates rooms and
 so does not work within an explicit transaction (`tx.unsupported`).
 
+**Changes in 0.5.1.** The account of a member or a head can be taken away from the person: the module ends the
+memberships in its own groups with it. Until now the kernel refused this (`integrity.violated`,
+`reference.type_lost`) while the person was in a group of the module. No data and no rights change.
+
 ## Documentation
 
 The reference documentation is in [docs/](docs/README.md):

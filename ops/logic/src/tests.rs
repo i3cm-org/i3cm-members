@@ -231,10 +231,12 @@ impl World {
             .iter()
             .map(|(t, a)| json!({ "type": t, "attributes": a }))
             .collect();
-        // as the kernel: only readable targets at the ends
+        // as the kernel: only readable targets at the ends, and the end of the account only while
+        // the object has one (the links stay)
         let refs: BTreeMap<&String, Vec<&String>> = o
             .refs
             .iter()
+            .filter(|(k, _)| k.as_str() != "groupMemberships" || o.types.contains_key(ACCOUNT))
             .map(|(k, v)| (k, v.iter().filter(|x| !self.hidden.contains(x)).collect()))
             .collect();
         Ok(json!({ "id": id, "rooms": o.rooms, "parts": parts, "references": refs, "_version": 1 }))

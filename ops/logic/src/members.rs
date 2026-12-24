@@ -42,8 +42,10 @@ pub fn sync_members(host: &dyn Host, params: &Value) -> Result<Value, String> {
 
 /// Hook `after` on `create` and `delete` of `base:PersonAccount`, as the carrier: for this one
 /// person, the group of all members, and the groups of the departments it heads. Reads only the
-/// person's own group memberships. A person the carrier cannot read, or that is neither member
-/// nor head, is passed over.
+/// person's own group memberships while it has an account; without one the person has no end
+/// `groupMemberships` any more, and its memberships are found from the groups (see
+/// [`memberships_in`]). A person the carrier cannot read, or that is neither member nor head, is
+/// passed over.
 pub fn sync_account(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "syncAccount")?;
     let sys = host.system()?;
@@ -58,10 +60,20 @@ pub fn sync_account(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let own = person_memberships(sys.as_ref(), &view, id)?;
     if member || !own.is_empty() {
         let state = ensure_members_group(sys.as_ref(), &mut plan)?;
+        let own = if account {
+            own.clone()
+        } else {
+            memberships_in(sys.as_ref(), &state, id)?
+        };
         sync_person(sys.as_ref(), &mut plan, &state, &own, id, member && account)?;
     }
     for department in heads_of {
         if let Some((_, state)) = ensure_department(sys.as_ref(), &mut plan, &department)? {
+            let own = if account {
+                own.clone()
+            } else {
+                memberships_in(sys.as_ref(), &state, id)?
+            };
             sync_person(sys.as_ref(), &mut plan, &state, &own, id, account)?;
         }
     }
