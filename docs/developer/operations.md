@@ -79,7 +79,9 @@ named; `syncAccounts` adds them once the account can read them.
   without an error. Like `syncMembers`, it reads only the person's own group memberships, with one
   exception: once the account is gone, the person no longer shows them, so the hook reads all
   memberships of the group `members:members` and of the groups of the departments the person heads. In
-  a very large association this can exceed the kernel's deadline for an order; then detach
+  a large association this can exceed the kernel's deadline of 10 s for an order: with 210 members one
+  account took about 1 s, ten accounts in one order 9.5 s. So take accounts away one per order; where
+  one alone is too slow, detach
   `members:Member` first (the person still shows its memberships), after it the account, and attach
   `members:Member` again. What is not the module's stays: while the person is in a group of others,
   was put into `members:members` by hand without being a member, or holds an assignment directly, the
