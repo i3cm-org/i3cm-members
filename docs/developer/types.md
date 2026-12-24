@@ -4,11 +4,11 @@ All types live in the namespace `members:`. Source: `i3cm/types/members.ts`.
 
 | Type | Attributes | References (opposite end) |
 |---|---|---|
-| `members:Member` | `memberNumber` (string, unique, indexed), `salutation?` (string, e.g. "Dear Ms Smith") | `departments` → `Department[]` (`members`), mutual |
+| `members:Member` | `memberNumber` (string, unique, indexed, searchable), `salutation?` (string, e.g. "Dear Ms Smith") | `departments` → `Department[]` (`members`), mutual |
 | `members:Membership` | `entryDate` (LocalDate, indexed), `exitDate?` (LocalDate, indexed) | `member` → `Member` (`memberships`), `feeClass` → `FeeClass` (`memberships`) |
-| `members:FeeClass` | `name` (string, unique, indexed), `annualFee` (Money), `active` (boolean, indexed) | — |
-| `members:Department` | `name` (string, unique, indexed) | `heads` → `base:Person[]` (`headOfDepartments`), `room` → `base:Room`, required (`department`, at most one) |
-| `members:BoardDocument` | `title` (string, indexed), `meetingDate?` (LocalDate, indexed), `kind` (`minutes`, `resolution`, `other`; indexed) | — |
+| `members:FeeClass` | `name` (string, unique, indexed, searchable), `annualFee` (Money), `active` (boolean, indexed) | — |
+| `members:Department` | `name` (string, unique, indexed, searchable) | `heads` → `base:Person[]` (`headOfDepartments`), `room` → `base:Room`, required (`department`, at most one) |
+| `members:BoardDocument` | `title` (string, indexed, searchable), `meetingDate?` (LocalDate, indexed), `kind` (`minutes`, `resolution`, `other`; indexed) | — |
 
 ## Member
 
