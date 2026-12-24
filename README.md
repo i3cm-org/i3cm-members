@@ -193,8 +193,8 @@ the background after the upgrade; everyone finds only what they may read. No dat
 change.
 
 **Changes in 0.5.0.** The module needs kernel 0.13.0 or later and is built and checked against it. It behaves
-as before; no data and no rights change. Creating departments, or members with an account, creates rooms and
-group memberships and so does not work within an explicit transaction (`tx.unsupported`).
+as before; no data and no rights change. Creating departments creates rooms and
+so does not work within an explicit transaction (`tx.unsupported`).
 
 ## Documentation
 
