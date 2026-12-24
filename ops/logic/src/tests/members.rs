@@ -124,6 +124,35 @@ fn sync_account_puts_a_new_account_into_its_groups() {
 }
 
 #[test]
+fn sync_account_ends_only_the_memberships_of_the_person_who_lost_the_account() {
+    let f = tenant();
+    f.person("a", "Abel", true, true);
+    f.person("h", "Hill", false, true);
+    f.person("k", "Kay", true, true);
+    f.department("d1", "Rowing", &["h", "k"]);
+    department_room(&f, &hook("d1", "create")).unwrap();
+    for p in ["a", "k"] {
+        sync_account(&f, &account_hook(p, "create")).unwrap();
+    }
+    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["a", "k"]);
+    assert_eq!(f.group_members("members:department:d1"), vec!["h", "k"]);
+
+    // a head without the member part
+    f.take_part("h", ACCOUNT);
+    let out = sync_account(&f, &account_hook("h", "delete")).unwrap();
+    assert_eq!(out["removed"], json!(["h"]));
+    assert_eq!(f.group_members("members:department:d1"), vec!["k"]);
+    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["a", "k"]);
+
+    // a member who is no head
+    f.take_part("a", ACCOUNT);
+    let out = sync_account(&f, &account_hook("a", "delete")).unwrap();
+    assert_eq!(out["removed"], json!(["a"]));
+    assert_eq!(f.group_members(MEMBERS_GROUP), vec!["k"]);
+    assert_eq!(f.group_members("members:department:d1"), vec!["k"]);
+}
+
+#[test]
 fn sync_account_passes_over_unreadable_and_unrelated_persons() {
     let f = tenant();
     f.person("x", "Xu", false, true);
