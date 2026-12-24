@@ -79,4 +79,4 @@ tenant's scheme. Templates and icons carry no fixed colour values. The templates
 for states: the kernel's colour scheme names none yet.
 
 Pages, default views, icons, icon weights and the colour start number are in the kernel from
-0.12.6; the module needs 0.12.8 (`minKernel` in `i3cm/module.ts`).
+0.12.6; the module needs 0.13.0 (`minKernel` in `i3cm/module.ts`).
