@@ -1,6 +1,6 @@
 # CI of the members module (i3cm/ declarative part, ops/ WASM component), from the shared
 # template of i3cm-org/.github. Checks every push; on a tag v<x.y.z> packs the module (unsigned)
-# in the build, then signs it on a GitHub-hosted runner and publishes it. Version 0.4.1 needs
+# in the build, then signs it on a GitHub-hosted runner and publishes it. Version 0.5.0 needs
 # kernel 0.13.0 or later (minKernel in i3cm/module.ts).
 name: ci
 
@@ -20,7 +20,7 @@ jobs:
       public: true                       # public repository: never the self-hosted runners
       tag-runner: github                 # tag builds on GitHub-hosted runners (see i3cm-org/.github)
       rust-toolchain: stable
-      lint-command: sh .github/check-wit.sh   # ops/wit is the WIT of kernel-ref, which is v<minKernel>
+      lint-command: sh .github/check-wit.sh   # ops/wit is the WIT of kernel-ref, which is v<minKernel> or a pre-release of it
       typecat: true
       kernel-ref: v0.13.0-alpha.1
 

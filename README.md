@@ -121,7 +121,7 @@ for one level of the kernel's frame; both only read, and the server checks every
 
 The module needs kernel 0.13.0 or later (`minKernel`). The server lists the pages a caller may see
 (`GET /v1/ui/pages`), and the kernel's frame places them by level: `my-membership` in the person
-menu (from kernel 0.13 a tab of "My settings"), `setup` under **Administration** in the tree. The
+menu (the kernel plans a tab of "My settings" for it), `setup` under **Administration** in the tree. The
 server lists both pages for tenant administrators too. Seeing one's own membership is no activity,
 so it is a page of one's own settings, not a work page; the module has no work page until the
 kernel's short form for a work view comes
@@ -193,7 +193,8 @@ the background after the upgrade; everyone finds only what they may read. No dat
 change.
 
 **Changes in 0.5.0.** The module needs kernel 0.13.0 or later and is built and checked against it. It behaves
-as before; no data and no rights change.
+as before; no data and no rights change. Creating departments, or members with an account, creates rooms and
+group memberships and so does not work within an explicit transaction (`tx.unsupported`).
 
 ## Documentation
 

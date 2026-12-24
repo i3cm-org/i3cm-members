@@ -117,8 +117,8 @@ export const hooks: HookDef[] = [
   { on: "upgrade", op: "upgrade" },
 ];
 /**
- * Pages beside the tree of views. `my-membership` (own settings: the person menu, from kernel 0.13
- * a tab of "My settings") shows a member their own data through `myMembership`; `setup` (module
+ * Pages beside the tree of views. `my-membership` (own settings: the person menu; the kernel
+ * plans a tab of "My settings" for it) shows a member their own data through `myMembership`; `setup` (module
  * administration) shows the fee classes and the departments with their heads for the registrar.
  * Both only read; writing happens in the views, and the server checks every request either page
  * makes. The module has no work page yet.

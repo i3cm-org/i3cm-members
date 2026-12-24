@@ -3,7 +3,8 @@
 ## Requirements
 
 - An i3cm instance with kernel 0.13.0 or later (`minKernel` in `i3cm/module.ts`) and the module
-  `base`; an older kernel refuses to install the package (`module.kernel_too_old`).
+  `base`; an older kernel refuses to install the package (`module.kernel_too_old`). A pre-release such as 0.13.0-alpha.1 counts as
+  0.13.0; the way back to an earlier kernel is closed (see the kernel's release notes).
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component.
 
