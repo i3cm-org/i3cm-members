@@ -57,7 +57,7 @@ and departments have heads. The board has its own documents in a room of its own
 the domain: the board reads and writes the board documents, a department head reads the members of
 the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires kernel 0.12.8 or later and only the module `base`; it uses assignments as
+The module requires kernel 0.13.0 or later and only the module `base`; it uses assignments as
 objects, placement rules, `assign` on profiles, rights without a room, pages, default views and
 icons, which that kernel has. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
@@ -119,9 +119,9 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `my-membership` ("My membership") | own settings | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The module needs kernel 0.12.8 or later (`minKernel`). The server lists the pages a caller may see
+The module needs kernel 0.13.0 or later (`minKernel`). The server lists the pages a caller may see
 (`GET /v1/ui/pages`), and the kernel's frame places them by level: `my-membership` in the person
-menu (from kernel 0.13 a tab of "My settings"), `setup` under **Administration** in the tree. The
+menu (the kernel plans a tab of "My settings" for it), `setup` under **Administration** in the tree. The
 server lists both pages for tenant administrators too. Seeing one's own membership is no activity,
 so it is a page of one's own settings, not a work page; the module has no work page until the
 kernel's short form for a work view comes
@@ -191,6 +191,10 @@ everything in place and writes nothing.
 board documents are in the full-text search. The kernel rebuilds the index of the module's types in
 the background after the upgrade; everyone finds only what they may read. No data and no rights
 change.
+
+**Changes in 0.5.0.** The module needs kernel 0.13.0 or later and is built and checked against it. It behaves
+as before; no data and no rights change. Creating departments creates rooms and
+so does not work within an explicit transaction (`tx.unsupported`).
 
 ## Documentation
 

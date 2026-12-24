@@ -6,7 +6,7 @@
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/activate
 ```
 
-This version needs kernel 0.12.8 or later; an older kernel refuses to install it.
+This version needs kernel 0.13.0 or later; an older kernel refuses to install it.
 
 Activating needs the right to grant rights at the root room. It creates the rooms `members`,
 `members/departments` and `members-board`, the module's profiles, its account `system` with the
@@ -100,8 +100,8 @@ Beside the views, the module declares two pages. The server lists each to whoeve
   `members:registrar`. It lists the fee classes and the departments with their heads; changes are
   made in the views.
 
-The kernel's frame places the pages by level: "My membership" in the person menu (from kernel 0.13 a
-tab of "My settings"), "Fee classes and departments" under **Administration** in the tree. The
+The kernel's frame places the pages by level: "My membership" in the person menu (the kernel plans a
+tab of "My settings" for it), "Fee classes and departments" under **Administration** in the tree. The
 server lists both pages for tenant administrators too. Up to version 0.3.2 "My membership" was the
 work page `main`, a button in the header; links to it (`#p=members`, `#p=members/main`) now show
 "This page is not available.". The generic page for profiles the kernel plans, not in its frame yet,

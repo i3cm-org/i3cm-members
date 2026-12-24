@@ -141,7 +141,7 @@ live in customizing modules that require both (see [developer/interfaces.md](dev
 
 - Classes for states, once the colour scheme names them.
 - A work view "Members" (a page of the level `work`, named `main`) once the kernel has the short
-  form for work views (0.13).
+  form for work views.
 - Personal data: how `salutation` and `memberNumber` are blanked follows the kernel; a unique member
   number then needs a replacement value per member.
 - No package for kernel 0.11 is made from this state; the state for kernel 0.11 stays at the

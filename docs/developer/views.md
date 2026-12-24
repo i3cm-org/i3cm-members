@@ -37,10 +37,10 @@ Declared in `pages` of `i3cm/module.ts`; the body of each page is a template
 
 Both pages only read. Names in them link to the object in the frame (`objectHref`), where it is
 changed with the rights of the caller. The server lists both (`GET /v1/ui/pages`), and the
-kernel's frame places them by level: `my-membership` in the person menu (from kernel 0.13 a tab of
-"My settings"), `setup` under **Administration** in the tree. The module declares no work page and
+kernel's frame places them by level: `my-membership` in the person menu (the kernel plans a tab of
+"My settings" for it), `setup` under **Administration** in the tree. The module declares no work page and
 so no `main`: the name stays free for the work view "Members" planned with the kernel's short form
-for work views (0.13), which `#p=members` will then open
+for work views, which `#p=members` will then open
 ([decision 0015](../decisions/0015-my-membership-is-a-settings-page.md)).
 
 ## Icons
@@ -79,4 +79,4 @@ tenant's scheme. Templates and icons carry no fixed colour values. The templates
 for states: the kernel's colour scheme names none yet.
 
 Pages, default views, icons, icon weights and the colour start number are in the kernel from
-0.12.6; the module needs 0.12.8 (`minKernel` in `i3cm/module.ts`).
+0.12.6; the module needs 0.13.0 (`minKernel` in `i3cm/module.ts`).
