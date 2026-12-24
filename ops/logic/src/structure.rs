@@ -197,6 +197,25 @@ pub fn person_memberships(
     Ok(out)
 }
 
+/// The memberships of one person in one group, read from the group, as `(membership, group)`. For a
+/// person who just lost the account: the end `groupMemberships` belongs to the account, but the
+/// links are still there, and the kernel refuses the order (`reference.type_lost`) while they are.
+/// Reads every membership of the group.
+pub fn memberships_in(
+    host: &dyn Host,
+    state: &GroupState,
+    person: &str,
+) -> Result<Vec<Pair>, String> {
+    if state.new {
+        return Ok(vec![]);
+    }
+    Ok(group_members(host, &state.group)?
+        .into_iter()
+        .filter(|(_, member)| member == person)
+        .map(|(m, _)| (m, state.group.clone()))
+        .collect())
+}
+
 /// Does the group hold an assignment of the profile (`members:<name>`) without `profileRooms`?
 /// The kernel keeps the profile as a name on the assignment.
 fn has_assignment(host: &dyn Host, group: &str, profile: &str) -> Result<bool, String> {

@@ -1,6 +1,6 @@
 import type { ProfileDef, FilterDef, OperationDef, HookDef, CarrierDef, PageDef } from "@i3cm/lib";
 
-export const module = { name: "members", requires: ["base"], version: "0.5.0", minKernel: "0.13.0" };
+export const module = { name: "members", requires: ["base"], version: "0.5.1", minKernel: "0.13.0" };
 /**
  * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
  * on from there and starts again at 0 after its last number.
