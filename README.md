@@ -187,6 +187,11 @@ of the header. Links to `#p=members` or `#p=members/main` show "This page is not
 new address is `#p=members/my-membership`. No data and no rights change: the `upgrade` hook finds
 everything in place and writes nothing.
 
+**Changes in 0.4.1.** Member numbers, the names of fee classes and departments, and the titles of
+board documents are in the full-text search. The kernel rebuilds the index of the module's types in
+the background after the upgrade; everyone finds only what they may read. No data and no rights
+change.
+
 ## Documentation
 
 The reference documentation is in [docs/](docs/README.md):

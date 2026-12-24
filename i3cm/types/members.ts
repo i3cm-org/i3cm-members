@@ -1,4 +1,4 @@
-import { ns, requires, indexed, unique, mutual, hasContent, defaultView, iconWeight, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
+import { ns, requires, indexed, searchable, unique, mutual, hasContent, defaultView, iconWeight, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
 import { Person, Room } from "@i3cm/base";
 
 /**
@@ -8,7 +8,7 @@ import { Person, Room } from "@i3cm/base";
  */
 @ns("members") @requires(Person) @defaultView({ icon: "member.svg" }) @iconWeight(10)
 export class Member {
-  @unique @indexed memberNumber!: string;
+  @unique @indexed @searchable memberNumber!: string;
   /** Salutation for letters, e.g. "Dear Ms Smith". */
   salutation?: string;
   /** Mutual: joining or leaving a department changes the department as well. */
@@ -31,7 +31,7 @@ export class Membership {
 /** A fee class with its annual fee. */
 @ns("members") @defaultView({ icon: "fee-class.svg", views: ["members:feeClasses"] }) @iconWeight(50)
 export class FeeClass {
-  @unique @indexed name!: string;
+  @unique @indexed @searchable name!: string;
   annualFee!: Money;
   @indexed active!: boolean;
 }
@@ -42,7 +42,7 @@ export class FeeClass {
  */
 @ns("members") @defaultView({ icon: "department.svg", views: ["members:departments"] }) @iconWeight(50)
 export class Department {
-  @unique @indexed name!: string;
+  @unique @indexed @searchable name!: string;
   heads!: Ref<Person, "headOfDepartments">[];
   room!: Ref<Room, "department", "0..1">;
 }
@@ -50,7 +50,7 @@ export class Department {
 /** A document of the board: minutes, resolutions and the like. Lives in the board room. */
 @ns("members") @hasContent() @defaultView({ icon: "board-document.svg", views: ["members:board"] }) @iconWeight(50)
 export class BoardDocument {
-  @indexed title!: string;
+  @indexed @searchable title!: string;
   @indexed meetingDate?: LocalDate;
   @indexed kind!: Enum<"minutes" | "resolution" | "other">;
 }
