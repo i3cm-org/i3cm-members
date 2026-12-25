@@ -207,7 +207,8 @@ refer to and can clone objects. Deleting a department still takes it out of its 
 their departments. A person with a membership, the head of a department and a fee class in use are not deleted any
 more (`object.referenced`); before, the links ended silently. The registrar still takes the
 member part off a person but does not delete the person (`members.person_stays`). A membership is not cloned; a clone of a person is not a member, a clone of a
-department needs a name of its own and gets its own room. No data and no rights change. Decision:
+department needs a name of its own and gets its own room. A person or department that was cloned is deleted only after
+`clonedFrom` was unlinked at the clone, or together with the clone. No data and no rights change. Decision:
 [0016](docs/decisions/0016-deleting-and-cloning.md).
 
 ## Documentation

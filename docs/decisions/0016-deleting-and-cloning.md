@@ -23,11 +23,17 @@ objects.
    room.
 6. A membership is not cloned: a second one over the same period would charge the fee twice.
 
+7. A clone keeps its source: the kernel links it to the source (`clonedFrom`), and the source is deleted only
+   after that link was ended at the clone (`unlink`) or together with the clone. The module does not end the
+   link by itself; the refusal names the clone.
+
 ## Alternatives considered
 
 - **Refuse to delete a department with members:** the registrar would have to unlink every member first; until
   now a delete was enough.
 - **Delete the memberships with the person:** they are the record of past fees.
+- **End `clonedFrom` in the delete hook:** the kernel protects the source on purpose; a hook would switch that off
+  without anyone noticing.
 
 ## Consequences
 
