@@ -6,7 +6,7 @@
 curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/members/activate
 ```
 
-This version needs kernel 0.13.0 or later; an older kernel refuses to install it.
+This version needs kernel 0.13.0-beta.1 or later; an older kernel refuses to install it.
 
 Activating needs the right to grant rights at the root room. It creates the rooms `members`,
 `members/departments` and `members-board`, the module's profiles, its account `system` with the

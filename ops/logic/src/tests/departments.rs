@@ -298,6 +298,9 @@ fn close_department_without_group_takes_the_room_from_old() {
 fn group_members_passes_on_errors_other_than_not_found() {
     struct Failing<'a>(&'a Fake);
     impl Host for Failing<'_> {
+        fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+            self.0.blockers(ids)
+        }
         fn me(&self) -> String {
             self.0.me()
         }

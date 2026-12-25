@@ -39,6 +39,13 @@ impl Host for Kernel<'_> {
         parse(self.0.order(&ops.to_string()))
     }
 
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        parse(
+            self.0
+                .blockers(&ids.iter().map(|i| i.to_string()).collect::<Vec<_>>()),
+        )
+    }
+
     fn may(&self, id: &str, art: &str) -> Result<bool, String> {
         // no fallback: the code asks `create@…` only on rooms, where the fallback does not count
         self.0.may(id, art, None)
@@ -67,6 +74,9 @@ struct System(Connection);
 impl Host for System {
     fn me(&self) -> String {
         self.0.me()
+    }
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        Kernel(&self.0).blockers(ids)
     }
     fn get(&self, id: &str) -> Result<Value, String> {
         Kernel(&self.0).get(id)
@@ -102,6 +112,7 @@ impl Guest for Members {
             "departmentRoom" => members_logic::departments::department_room(&host, &params),
             "syncHeads" => members_logic::departments::sync_heads(&host, &params),
             "closeDepartment" => members_logic::departments::close_department(&host, &params),
+            "guardPerson" => members_logic::members::guard_person(&host, &params),
             "syncMembers" => members_logic::members::sync_members(&host, &params),
             "syncAccount" => members_logic::members::sync_account(&host, &params),
             "syncAccounts" => members_logic::members::sync_accounts(&host, &params),

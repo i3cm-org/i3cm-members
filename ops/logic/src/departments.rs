@@ -37,6 +37,8 @@ pub fn close_department(host: &dyn Host, params: &Value) -> Result<Value, String
         return Ok(json!({ "closed": false, "group": null, "room": null }));
     }
     let sys = host.system()?;
+    // members stay without the department; the deleted object's links do not end by themselves
+    release(sys.as_ref(), id)?;
     let mut ops = vec![];
     let group = find_group(sys.as_ref(), &department_group(id))?;
     let room = match &group {

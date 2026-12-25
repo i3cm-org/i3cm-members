@@ -45,7 +45,7 @@ export const profiles: ProfileDef[] = [
    */
   { name: "keeper", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["members:Department", "members:Member", "members:Membership", "members:FeeClass", "base:Person"], room: "members" },
-    { sign: "+", art: ["write"], types: ["members:Department"], room: "members" },
+    { sign: "+", art: ["write"], types: ["members:Department", "members:Member"], room: "members" },
     { sign: "+", art: ["read"], types: ["base:Room", "base:Group", "base:GroupMembership", "base:Assignment", "base:PersonAccount"], room: "members" },
     /* heads may be persons outside the room members; an account is read where the person lives */
     { sign: "+", art: ["read"], types: ["base:Person", "base:PersonAccount"], room: "root" },
@@ -97,6 +97,7 @@ export const operations: OperationDef[] = [
   { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
   { name: "syncHeads", impersonates: ["system"], hookOnly: true },
   { name: "closeDepartment", impersonates: ["system"], hookOnly: true },
+  { name: "guardPerson", hookOnly: true },
   { name: "syncMembers", impersonates: ["system"], hookOnly: true },
   { name: "syncAccount", impersonates: ["system"], hookOnly: true },
   /* grants through the carrier: only a person may start it, never an agent a person invited */
@@ -109,6 +110,7 @@ export const hooks: HookDef[] = [
   { type: "members:Department", on: "link", end: "heads", phase: "after", op: "syncHeads" },
   { type: "members:Department", on: "unlink", end: "heads", phase: "after", op: "syncHeads" },
   { filter: "@anyDepartment", on: "leave", op: "closeDepartment" },
+  { type: "members:Member", on: "delete", phase: "before", op: "guardPerson" },
   { type: "members:Member", on: "create", phase: "after", op: "syncMembers" },
   { type: "members:Member", on: "delete", phase: "after", op: "syncMembers" },
   { type: "base:PersonAccount", on: "create", phase: "after", op: "syncAccount" },

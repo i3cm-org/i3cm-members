@@ -20,15 +20,36 @@ fn member_and_account(
     Ok(Some((view, member, account)))
 }
 
+/// Hook `before` on `delete` of `members:Member`, as the caller: who may delete the member part may not
+/// for that reason delete the whole person with its account and the parts of other modules. Taking the
+/// part off (`detach`) is left to the kernel's rights; anything else needs `delete` on `base:Person`.
+pub fn guard_person(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    let id = hook_id(params, "guardPerson")?;
+    if params["op"]["op"] == "detach" || host.may(id, &format!("delete@{PERSON}"))? {
+        return Ok(json!({}));
+    }
+    Err(error(
+        "members.person_stays",
+        403,
+        "deleting a member's person needs the right to delete persons",
+        "To end the membership in the association, take the member part off the person.",
+        json!({ "id": id }),
+    ))
+}
+
 /// Hook `after` on `create` and `delete` of `members:Member` (also `attach` and `detach`), as the
 /// carrier: the person is in the group of all members exactly when it carries `members:Member` and
 /// `base:PersonAccount`. Reads only the person's own group memberships. When the whole person was
-/// deleted, its memberships ended with it and nothing is left to do.
+/// deleted, its group memberships ended with it, and it is taken out of its departments.
 pub fn sync_members(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let id = hook_id(params, "syncMembers")?;
     let sys = host.system()?;
     let mut plan = Plan::default();
     let Some((view, member, account)) = member_and_account(sys.as_ref(), id)? else {
+        // a detached part leaves a person the carrier cannot read: nothing to release
+        if params["on"] == "delete" && params["op"]["op"] != "detach" {
+            release(sys.as_ref(), id)?;
+        }
         return Ok(plan.outcome.to_json());
     };
     if member && !account {

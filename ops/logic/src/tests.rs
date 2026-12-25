@@ -24,6 +24,8 @@ struct World {
     hidden: Vec<String>,
     /// Every call of `order`, from any handle.
     orders: Vec<Value>,
+    /// Links still held by others to a deleted object, as `blockers` names them.
+    left: Vec<Value>,
     /// The local names used so far in the open order.
     order_names: BTreeSet<String>,
     /// Several calls of `order` belong to one order (see [`Fake::in_one_order`]); otherwise each
@@ -215,6 +217,12 @@ impl World {
                     let id = resolve(&local, op["id"].as_str().unwrap());
                     self.delete(&id)?;
                 }
+                "unlink" => {
+                    let (object, end, target) = (&op["id"], &op["end"], &op["target"]);
+                    self.left.retain(|b| {
+                        b["object"] != *object || b["field"] != *end || b["target"] != *target
+                    });
+                }
                 other => panic!("unexpected op {other}"),
             }
         }
@@ -289,6 +297,17 @@ fn module_rooms() -> Value {
 }
 
 impl Host for Fake {
+    /// At most two at a time, so that a test sees more than one page.
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        let w = self.w.borrow();
+        let all: Vec<&Value> = w
+            .left
+            .iter()
+            .filter(|b| ids.iter().any(|i| b["target"] == *i))
+            .collect();
+        let page: Vec<&&Value> = all.iter().take(2).collect();
+        Ok(json!({ "blockers": page, "total": all.len(), "more_hidden": false }))
+    }
     fn me(&self) -> String {
         self.me.clone()
     }
@@ -374,6 +393,9 @@ impl Look<'_> {
 }
 
 impl Host for Look<'_> {
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        self.0.blockers(ids)
+    }
     fn me(&self) -> String {
         "lookup".into()
     }
@@ -431,6 +453,9 @@ impl Host for Look<'_> {
 }
 
 impl Host for Sys<'_> {
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        self.0.blockers(ids)
+    }
     fn me(&self) -> String {
         "system".into()
     }
@@ -639,4 +664,30 @@ fn error_id(e: &str) -> String {
 
 fn ops_of(order: &Value) -> Vec<Value> {
     order.as_array().cloned().unwrap_or_default()
+}
+
+#[test]
+fn a_deleted_department_is_released_from_all_its_members_and_from_nothing_else() {
+    let f = tenant();
+    let held = |object: &str, t: &str, field: &str, target: &str| json!({ "object": object, "type": t, "field": field, "target": target });
+    let foreign = held("x", "other:Thing", "department", "d1");
+    // a deleted person: the other direction
+    f.w.borrow_mut().left = vec![held("d1", DEPARTMENT, "members", "p1")];
+    sync_members_of_deleted(&f, "p1", "detach");
+    assert_eq!(f.w.borrow().left.len(), 1, "the person is still there");
+    sync_members_of_deleted(&f, "p1", "delete");
+    assert!(f.w.borrow().left.is_empty());
+    let other = held("p1", MEMBER, "departments", "d2");
+    f.w.borrow_mut().left = ["p1", "p2", "p3"]
+        .map(|p| held(p, MEMBER, "departments", "d1"))
+        .into_iter()
+        .chain([foreign.clone(), other.clone()])
+        .collect();
+    crate::structure::release(&f, "d1").unwrap();
+    assert_eq!(f.w.borrow().left, [foreign, other]);
+}
+
+fn sync_members_of_deleted(f: &Fake, id: &str, op: &str) {
+    let params = json!({ "phase": "after", "on": "delete", "type": MEMBER, "id": id, "op": { "op": op, "id": id } });
+    crate::members::sync_members(f, &params).unwrap();
 }

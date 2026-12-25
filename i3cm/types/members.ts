@@ -1,4 +1,4 @@
-import { ns, requires, indexed, searchable, unique, mutual, hasContent, defaultView, iconWeight, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
+import { ns, requires, indexed, searchable, unique, mutual, hasContent, noClone, notClonable, defaultView, iconWeight, Ref, Enum, LocalDate, Money } from "@i3cm/lib";
 import { Person, Room } from "@i3cm/base";
 
 /**
@@ -6,7 +6,7 @@ import { Person, Room } from "@i3cm/base";
  * part, there is no second object for the same person. Its icon weighs less than a standalone
  * type's, so it stands behind the icons of the person and its account.
  */
-@ns("members") @requires(Person) @defaultView({ icon: "member.svg" }) @iconWeight(10)
+@ns("members") @requires(Person) @noClone @defaultView({ icon: "member.svg" }) @iconWeight(10)
 export class Member {
   @unique @indexed @searchable memberNumber!: string;
   /** Salutation for letters, e.g. "Dear Ms Smith". */
@@ -18,9 +18,9 @@ export class Member {
 /**
  * A membership over a period: entry, optional exit and fee class. A member may have several over the
  * years (rejoining, change of fee class at the turn of a year). A membership is active in a year when
- * its period overlaps that year.
+ * its period overlaps that year. Not clonable: a second one over the same period would charge the fee twice.
  */
-@ns("members") @defaultView({ icon: "membership.svg", views: ["members:memberships"] }) @iconWeight(50)
+@ns("members") @notClonable @defaultView({ icon: "membership.svg", views: ["members:memberships"] }) @iconWeight(50)
 export class Membership {
   member!: Ref<Member, "memberships">;
   @indexed entryDate!: LocalDate;
@@ -44,7 +44,8 @@ export class FeeClass {
 export class Department {
   @unique @indexed @searchable name!: string;
   heads!: Ref<Person, "headOfDepartments">[];
-  room!: Ref<Room, "department", "0..1">;
+  /** Not taken over by a clone: the module gives every department a room of its own. */
+  @noClone room!: Ref<Room, "department", "0..1">;
 }
 
 /** A document of the board: minutes, resolutions and the like. Lives in the board room. */

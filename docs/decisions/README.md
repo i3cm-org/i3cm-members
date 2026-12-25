@@ -21,3 +21,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0013](0013-types-bring-a-default-view.md) | Types bring a default view with their icon | accepted |
 | [0014](0014-own-data-through-an-account-that-grants-nothing.md) | Own data through an account that grants nothing; repair only by a person | accepted |
 | [0015](0015-my-membership-is-a-settings-page.md) | "My membership" is a page of one's own settings | accepted |
+| [0016](0016-deleting-and-cloning.md) | What may be deleted while it is used, and what a clone takes over | accepted |

@@ -10,6 +10,32 @@ fn account_hook(id: &str, on: &str) -> Value {
     json!({ "phase": "after", "on": on, "type": ACCOUNT, "id": id })
 }
 
+// --- guardPerson
+
+#[test]
+fn a_member_part_is_taken_off_but_the_person_needs_its_own_right() {
+    let mut f = tenant();
+    let hook = |op: &str| json!({ "phase": "before", "on": "delete", "type": MEMBER, "id": "a", "op": { "op": op, "id": "a" } });
+    f.person("a", "Adams", true, true);
+    f.caller_may = false;
+    guard_person(&f, &hook("detach")).unwrap();
+    assert_eq!(
+        error_id(&guard_person(&f, &hook("delete")).unwrap_err()),
+        "members.person_stays"
+    );
+    assert_eq!(
+        f.asked.borrow().last().unwrap(),
+        &("a".to_string(), "delete@base:Person".to_string())
+    );
+    f.caller_may = true;
+    f.caller_reads.push("a".into());
+    guard_person(&f, &hook("delete")).unwrap();
+    assert!(
+        guard_person(&f, &json!({ "id": "a" })).is_err(),
+        "only as a hook"
+    );
+}
+
 // --- syncMembers
 
 #[test]

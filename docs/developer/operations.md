@@ -63,16 +63,22 @@ named; `syncAccounts` adds them once the account can read them.
   could read, and no user profile of the module reads rooms. So deleting a department whose group
   is missing usually leaves its room behind: the hook then answers `closed: false` with
   `room: null`, and the tenant administrator deletes the room. A leave without a delete changes
-  nothing.
+  nothing. Before all this it takes the department out of the `departments` of its members, which the kernel
+  would otherwise name as the reason not to delete it (`object.referenced`).
 
 ## Hooks on members and accounts
 
+- **`guardPerson`**, before `members:Member` is deleted, in the caller's identity: deleting the whole person
+  needs `delete` on `base:Person` (`members.person_stays`, 403). The registrar may delete the member part
+  and so takes it off the person, but does not delete the person with its account and the parts of other
+  modules. Taking the part off (`detach`) passes.
 - **`syncMembers`**, after `members:Member` is created or deleted, also when it is attached to or
   detached from an existing person: the person is in the group `members:members` exactly when it
   carries `members:Member` and has an account. Creates the group with its assignment when missing.
   It reads only the person's own group memberships (its end `groupMemberships`), never all
-  memberships of the group. When the whole person was deleted, its memberships ended with it and
-  nothing is left to do.
+  memberships of the group. When the whole person was deleted, its group memberships ended with it;
+  the hook takes the person out of its departments. A person with a `members:Membership` or at the head of
+  a department is not deleted (`object.referenced`).
 - **`syncAccount`**, after `base:PersonAccount` is created or deleted on a person: for this person,
   the group `members:members` if it is a member, and the groups of all departments it heads. A
   person the module's account cannot read, or one that is neither member nor head, is passed over
@@ -169,6 +175,7 @@ deadline, and the sync of the module is then retried.
 | Error | Status | When |
 |---|---|---|
 | `members.hook_only` | 400 | a hook handler was called without a hook event |
+| `members.person_stays` | 403 | the caller deletes the person of a member without `delete` on `base:Person` |
 | `members.missing_id` | 400 | a hook was called without the object's id |
 | `members.room_missing` | 409 | a room of the module is missing in the tenant; sync the module again |
 | `members.unknown_operation` | 404 | the component was called with an operation it does not know |

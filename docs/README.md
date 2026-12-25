@@ -5,7 +5,7 @@ memberships over time, fee classes, departments with their heads, and the board'
 consists of types, views, profiles and texts, and of code (`ops/`) that keeps a room and a group for
 each department and a group of all members.
 
-This documentation describes version 0.5.1. It needs kernel 0.13.0 or later (`minKernel`), which
+This documentation describes version 0.6.0. It needs kernel 0.13.0-beta.1 or later (`minKernel`), which
 has assignments as objects, placement rules, `assign` on profiles, rights without a room, pages,
 default views and icons; an older kernel refuses to install the package. Changes that wait for later
 kernel features are marked **Planned**.

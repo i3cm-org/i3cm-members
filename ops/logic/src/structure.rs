@@ -96,6 +96,38 @@ impl Plan {
     }
 }
 
+/// Takes a deleted member or department `id` out of `members:Member.departments` of the others, so
+/// that they do not stand in the way of the delete: 100 links per call, as many as the kernel names.
+/// Links of other open transactions are not ours to end; the kernel then refuses the delete.
+pub fn release(host: &dyn Host, id: &str) -> Result<(), String> {
+    let mut last = u64::MAX;
+    loop {
+        let left = host.blockers(&[id])?;
+        // every round ends links; without progress the kernel names what is left
+        let total = left["total"].as_u64().unwrap_or(0);
+        if total >= last {
+            return Ok(());
+        }
+        last = total;
+        let ops: Vec<Value> = left["blockers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|b| {
+                b["target"] == id
+                    && b["transaction"].is_null()
+                    && ((b["type"] == MEMBER && b["field"] == "departments")
+                        || (b["type"] == DEPARTMENT && b["field"] == "members"))
+            })
+            .map(|b| json!({ "op": "unlink", "id": b["object"], "end": b["field"], "target": id }))
+            .collect();
+        if ops.is_empty() {
+            return Ok(());
+        }
+        host.order(&Value::Array(ops))?;
+    }
+}
+
 /// The id of a room of the module.
 pub fn room_id(host: &dyn Host, name: &str) -> Result<String, String> {
     let rooms = host.rooms()?;

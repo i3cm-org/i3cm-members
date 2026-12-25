@@ -57,7 +57,7 @@ and departments have heads. The board has its own documents in a room of its own
 the domain: the board reads and writes the board documents, a department head reads the members of
 the departments they lead, and a member reads their own data through an operation of the module.
 
-The module requires kernel 0.13.0 or later and only the module `base`; it uses assignments as
+The module requires kernel 0.13.0-beta.1 or later and only the module `base`; it uses assignments as
 objects, placement rules, `assign` on profiles, rights without a room, pages, default views and
 icons, which that kernel has. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
@@ -120,7 +120,7 @@ for one level of the kernel's frame; both only read, and the server checks every
 | `my-membership` ("My membership") | own settings | holders of `members:member` | the caller's own data from `myMembership` |
 | `setup` ("Fee classes and departments") | module administration | holders of `members:registrar` | the fee classes and the departments with their heads, each a link to the object |
 
-The module needs kernel 0.13.0 or later (`minKernel`). The server lists the pages a caller may see
+The module needs kernel 0.13.0-beta.1 or later (`minKernel`). The server lists the pages a caller may see
 (`GET /v1/ui/pages`), and the kernel's frame places them by level: `my-membership` in the person
 menu (the kernel plans a tab of "My settings" for it), `setup` under **Administration** in the tree. The
 server lists both pages for tenant administrators too. Seeing one's own membership is no activity,
@@ -201,6 +201,14 @@ so does not work within an explicit transaction (`tx.unsupported`).
 memberships in its own groups with it. Until now the kernel refused this (`integrity.violated`,
 `reference.type_lost`) while the person was in a group of the module. Memberships in other groups and assignments given to the
 person directly still have to end first. No data and no rights change.
+
+**Changes in 0.6.0.** The module needs kernel 0.13.0-beta.1 or later, which refuses to delete an object that others
+refer to and can clone objects. Deleting a department still takes it out of its members, and deleting a person out of
+their departments. A person with a membership, the head of a department and a fee class in use are not deleted any
+more (`object.referenced`); before, the links ended silently. The registrar still takes the
+member part off a person but does not delete the person (`members.person_stays`). A membership is not cloned; a clone of a person is not a member, a clone of a
+department needs a name of its own and gets its own room. No data and no rights change. Decision:
+[0016](docs/decisions/0016-deleting-and-cloning.md).
 
 ## Documentation
 
