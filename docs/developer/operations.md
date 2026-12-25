@@ -155,7 +155,8 @@ departments by the placement rules.
 The hook handlers act as the account `system`, which grants, and run only as hooks, so they cannot
 be `humanOnly`; `typecat check` warns about each with `operation.grants_without_human`. An agent a
 person invited normally holds no `members:registrar` (profiles meant for people are not copied)
-and gets `rights.denied`; where a tenant administrator assigned it such a profile by hand, the
+and gets `object.not_found` for objects it does not read (`room.unknown` when it creates one), or
+`rights.denied` for those it reads; where a tenant administrator assigned it such a profile by hand, the
 kernel makes no assignment, group membership or token in its order, and an order that would make
 the module change a group fails as a whole with `grant.reserved`.
 

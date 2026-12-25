@@ -111,7 +111,8 @@ is to offer `members:registrar`, `members:reader` and `members:board`.
 
 An agent a person invited gets a copy of that person's rights, but never profiles meant for people
 (`assign: "person"`), such as `members:registrar`. Such an agent therefore normally cannot write
-departments, heads or members and gets `rights.denied`. Only where a tenant administrator assigned
+departments, heads or members: it gets `object.not_found` for objects it does not read either
+(`room.unknown` when it creates one), and `rights.denied` for those it reads. Only where a tenant administrator assigned
 such a profile to it by hand does its order reach the module's hooks; the kernel makes no
 assignment, group membership or token in an order of an agent a person invited, so an order that
 would make the module change a group (a new department, a changed head, a person with an account
