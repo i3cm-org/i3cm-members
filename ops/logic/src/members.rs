@@ -30,7 +30,7 @@ pub fn guard_person(host: &dyn Host, params: &Value) -> Result<Value, String> {
     }
     Err(error(
         "members.person_stays",
-        403,
+        409,
         "deleting a member's person needs the right to delete persons",
         "To end the membership in the association, take the member part off the person.",
         json!({ "id": id }),
