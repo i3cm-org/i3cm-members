@@ -90,14 +90,14 @@ dependencies = [
 
 [[package]]
 name = "members-logic"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "members-ops"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "members-logic",
  "serde_json",
