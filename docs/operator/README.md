@@ -14,7 +14,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `members-logic` | the operations and hooks in plain Rust, written against a small `Host` trait and tested against a kernel in memory |
-| `members-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `members-ops` | the component for the kernel's WIT world `i3cm:module@0.13.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops

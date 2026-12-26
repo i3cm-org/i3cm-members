@@ -68,10 +68,6 @@ named; `syncAccounts` adds them once the account can read them.
 
 ## Hooks on members and accounts
 
-- **`guardPerson`**, before `members:Member` is deleted, in the caller's identity: deleting the whole person
-  needs `delete` on `base:Person` (`members.person_stays`, 409). The registrar may delete the member part
-  and so takes it off the person, but does not delete the person with its account and the parts of other
-  modules. Taking the part off (`detach`) passes.
 - **`syncMembers`**, after `members:Member` is created or deleted, also when it is attached to or
   detached from an existing person: the person is in the group `members:members` exactly when it
   carries `members:Member` and has an account. Creates the group with its assignment when missing.
@@ -175,7 +171,6 @@ deadline, and the sync of the module is then retried.
 | Error | Status | When |
 |---|---|---|
 | `members.hook_only` | 400 | a hook handler was called without a hook event |
-| `members.person_stays` | 409 | the caller deletes the person of a member without `delete` on `base:Person` |
 | `members.missing_id` | 400 | a hook was called without the object's id |
 | `members.room_missing` | 409 | a room of the module is missing in the tenant; sync the module again |
 | `members.unknown_operation` | 404 | the component was called with an operation it does not know |

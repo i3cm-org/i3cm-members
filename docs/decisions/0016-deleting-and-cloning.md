@@ -15,9 +15,9 @@ objects.
    deleting a person takes them out of their departments, by hook and in the same order.
 2. A membership keeps its person and its fee class, and a department keeps its heads: these are deleted only
    after the membership or the department, or after the link was changed.
-3. The right to delete the member part does not delete the person: a hook asks for `delete` on `base:Person`.
-   The kernel lets anyone delete an object who may delete one of its types, and the registrar maintains
-   members, not accounts.
+3. The right to delete the member part takes the part off a person but does not delete the person: the kernel
+   counts only the right on a type the object was created with that is no facet, and `members:Member` is a
+   facet of `base:Person`. The registrar maintains members, not accounts. The module needs no hook for it.
 4. A clone of a person is not a member: member number, departments and memberships belong to one person.
 5. A clone of a department needs a name of its own and gets its own room and group; it does not take over the
    room.
@@ -37,6 +37,4 @@ objects.
 
 ## Consequences
 
-- The hook of point 3 runs for the person itself. If another module makes persons parts of a whole, deleting the
-  whole does not ask it.
 - A fee class that was ever used stays; it is set inactive (`active`).

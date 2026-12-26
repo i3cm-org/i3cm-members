@@ -20,23 +20,6 @@ fn member_and_account(
     Ok(Some((view, member, account)))
 }
 
-/// Hook `before` on `delete` of `members:Member`, as the caller: who may delete the member part may not
-/// for that reason delete the whole person with its account and the parts of other modules. Taking the
-/// part off (`detach`) is left to the kernel's rights; anything else needs `delete` on `base:Person`.
-pub fn guard_person(host: &dyn Host, params: &Value) -> Result<Value, String> {
-    let id = hook_id(params, "guardPerson")?;
-    if params["op"]["op"] == "detach" || host.may(id, &format!("delete@{PERSON}"))? {
-        return Ok(json!({}));
-    }
-    Err(error(
-        "members.person_stays",
-        409,
-        "deleting a member's person needs the right to delete persons",
-        "To end the membership in the association, take the member part off the person.",
-        json!({ "id": id }),
-    ))
-}
-
 /// Hook `after` on `create` and `delete` of `members:Member` (also `attach` and `detach`), as the
 /// carrier: the person is in the group of all members exactly when it carries `members:Member` and
 /// `base:PersonAccount`. Reads only the person's own group memberships. When the whole person was

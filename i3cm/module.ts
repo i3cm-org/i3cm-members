@@ -97,7 +97,6 @@ export const operations: OperationDef[] = [
   { name: "departmentRoom", impersonates: ["system"], hookOnly: true },
   { name: "syncHeads", impersonates: ["system"], hookOnly: true },
   { name: "closeDepartment", impersonates: ["system"], hookOnly: true },
-  { name: "guardPerson", hookOnly: true },
   { name: "syncMembers", impersonates: ["system"], hookOnly: true },
   { name: "syncAccount", impersonates: ["system"], hookOnly: true },
   /* grants through the carrier: only a person may start it, never an agent a person invited */
@@ -110,7 +109,6 @@ export const hooks: HookDef[] = [
   { type: "members:Department", on: "link", end: "heads", phase: "after", op: "syncHeads" },
   { type: "members:Department", on: "unlink", end: "heads", phase: "after", op: "syncHeads" },
   { filter: "@anyDepartment", on: "leave", op: "closeDepartment" },
-  { type: "members:Member", on: "delete", phase: "before", op: "guardPerson" },
   { type: "members:Member", on: "create", phase: "after", op: "syncMembers" },
   { type: "members:Member", on: "delete", phase: "after", op: "syncMembers" },
   { type: "base:PersonAccount", on: "create", phase: "after", op: "syncAccount" },

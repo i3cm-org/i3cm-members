@@ -98,7 +98,6 @@ only what differs, so a second run writes nothing and their order in one order d
 | `departmentRoom` | after a department is created | creates the room and links it in the same order, the group and its assignment, and puts the heads in |
 | `syncHeads` | after a head is linked or unlinked | the department's group holds exactly its heads with an account |
 | `closeDepartment` | after a department is deleted (filter `@anyDepartment` on leave, with `old`) | takes the department out of its members, deletes the group (its memberships and assignment end with it), then the room |
-| `guardPerson` | before `members:Member` is deleted, as the caller | refuses to delete the whole person without `delete` on `base:Person` |
 | `syncMembers` | after `members:Member` is created, attached, detached or deleted | the person is in `members:members` exactly when it is a member with an account; a deleted one is taken out of its departments |
 | `syncAccount` | after `base:PersonAccount` is created or deleted | the same for this person, and the groups of the departments it heads |
 | `syncAccounts` | called by the registrar, as a person (`humanOnly`) | rebuilds every group; a repair tool |

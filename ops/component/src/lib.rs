@@ -112,7 +112,6 @@ impl Guest for Members {
             "departmentRoom" => members_logic::departments::department_room(&host, &params),
             "syncHeads" => members_logic::departments::sync_heads(&host, &params),
             "closeDepartment" => members_logic::departments::close_department(&host, &params),
-            "guardPerson" => members_logic::members::guard_person(&host, &params),
             "syncMembers" => members_logic::members::sync_members(&host, &params),
             "syncAccount" => members_logic::members::sync_account(&host, &params),
             "syncAccounts" => members_logic::members::sync_accounts(&host, &params),
